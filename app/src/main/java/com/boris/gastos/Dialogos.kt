@@ -16,7 +16,7 @@ import java.util.Locale
 
 object Dialogos {
 
-    fun agregar(act: Activity, tipo: String, mesSel: Int, alTerminar: (Boolean) -> Unit) {
+    fun agregar(act: Activity, tipo: String, mesSel: Int, existente: Movimiento? = null, alTerminar: (Boolean) -> Unit) {
         val builder = AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert)
         val ctx = builder.context
         val esGasto = tipo == "gasto"
@@ -29,12 +29,17 @@ object Dialogos {
         val monto = EditText(ctx)
         monto.hint = "Monto ($)"
         monto.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        if (existente != null) monto.setText(String.format(Locale.US, "%.2f", existente.monto))
         cont.addView(monto)
 
         var spinner: Spinner? = null
         if (esGasto) {
             val sp = Spinner(ctx)
             sp.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, Categorias.lista)
+            if (existente != null) {
+                val idx = Categorias.lista.indexOf(existente.categoria)
+                if (idx >= 0) sp.setSelection(idx)
+            }
             cont.addView(sp)
             spinner = sp
         }
@@ -42,12 +47,14 @@ object Dialogos {
         val nota = EditText(ctx)
         nota.hint = if (esGasto) "Nota (opcional)" else "Descripción (ej. Quincena)"
         nota.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        if (existente != null) nota.setText(existente.nota)
         cont.addView(nota)
 
         val cal = Calendar.getInstance()
         if (mesSel != Store.monthKey(cal.timeInMillis)) {
             cal.set(mesSel / 12, mesSel % 12, 1, 12, 0, 0)
         }
+        if (existente != null) cal.timeInMillis = existente.fecha
         val fechaBtn = Button(ctx)
         val df = SimpleDateFormat("dd/MM/yyyy", Locale.US)
         fechaBtn.text = "Fecha: " + df.format(cal.time)
@@ -61,7 +68,13 @@ object Dialogos {
 
         var guardado = false
         val dlg = builder
-            .setTitle(if (esGasto) "Nuevo gasto" else "Agregar ingreso")
+            .setTitle(
+                when {
+                    existente != null -> if (esGasto) "Editar gasto" else "Editar ingreso"
+                    esGasto -> "Nuevo gasto"
+                    else -> "Agregar ingreso"
+                }
+            )
             .setView(cont)
             .setPositiveButton("Guardar", null)
             .setNegativeButton("Cancelar", null)
@@ -74,14 +87,12 @@ object Dialogos {
                 if (v == null || v <= 0.0) {
                     monto.error = "Monto inválido"
                 } else {
-                    Store.add(
-                        act,
-                        Movimiento(
-                            System.currentTimeMillis(), tipo, v,
-                            spinner?.selectedItem?.toString() ?: "",
-                            nota.text.toString().trim(), cal.timeInMillis
-                        )
+                    val m = Movimiento(
+                        existente?.id ?: System.currentTimeMillis(), tipo, v,
+                        spinner?.selectedItem?.toString() ?: "",
+                        nota.text.toString().trim(), cal.timeInMillis
                     )
+                    if (existente != null) Store.update(act, m) else Store.add(act, m)
                     guardado = true
                     dlg.dismiss()
                 }

@@ -242,7 +242,7 @@ class MainActivity : Activity() {
         // Movimientos
         val mov = tarjeta()
         mov.addView(texto("Movimientos", 16f, Ui.TXT, true))
-        mov.addView(texto("Mantén presionado uno para borrarlo", 12f, Ui.SUB))
+        mov.addView(texto("Toca uno para editarlo · mantén presionado para borrarlo", 12f, Ui.SUB))
         val df = SimpleDateFormat("dd/MM", Locale.US)
         val lista = delMes.sortedByDescending { it.fecha }
         if (lista.isEmpty()) mov.addView(texto("Nada registrado todavía", 13f, Ui.SUB))
@@ -259,6 +259,9 @@ class MainActivity : Activity() {
             izq.addView(texto(sub, 12f, Ui.SUB))
             f.addView(izq, peso())
             f.addView(texto((if (esGasto) "-" else "+") + Fmt.money(m.monto), 15f, if (esGasto) Ui.ROJO else Ui.VERDE, true))
+            f.setOnClickListener {
+                Dialogos.agregar(this, m.tipo, mes, m) { if (it) render() }
+            }
             f.setOnLongClickListener {
                 AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle("¿Borrar movimiento?")

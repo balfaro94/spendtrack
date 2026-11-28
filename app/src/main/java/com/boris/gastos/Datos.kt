@@ -73,6 +73,10 @@ object Store {
         val l = all(ctx); l.add(m); save(ctx, l)
     }
 
+    fun update(ctx: Context, m: Movimiento) {
+        save(ctx, all(ctx).map { if (it.id == m.id) m else it })
+    }
+
     fun delete(ctx: Context, id: Long) {
         save(ctx, all(ctx).filter { it.id != id })
     }
