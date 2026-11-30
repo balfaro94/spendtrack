@@ -29,13 +29,25 @@
             android:contentDescription="Gráfico" />
 
         <TextView
+            android:id="@+id/w_ingreso"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="bottom|start"
+            android:background="@drawable/btn_verde"
+            android:gravity="center"
+            android:text="+"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/w_add"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_gravity="bottom|end"
-            android:background="@drawable/btn_round"
+            android:background="@drawable/btn_rojo"
             android:gravity="center"
-            android:text="+"
+            android:text="−"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold" />

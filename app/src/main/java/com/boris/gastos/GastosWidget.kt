@@ -36,7 +36,13 @@ class GastosWidget : AppWidgetProvider() {
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             val add = Intent(ctx, QuickAddActivity::class.java)
             add.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            add.putExtra("tipo", "gasto")
             rv.setOnClickPendingIntent(R.id.w_add, PendingIntent.getActivity(ctx, 1, add, flags))
+
+            val ingI = Intent(ctx, QuickAddActivity::class.java)
+            ingI.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ingI.putExtra("tipo", "ingreso")
+            rv.setOnClickPendingIntent(R.id.w_ingreso, PendingIntent.getActivity(ctx, 3, ingI, flags))
 
             val open = Intent(ctx, MainActivity::class.java)
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
