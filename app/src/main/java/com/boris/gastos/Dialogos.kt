@@ -4,7 +4,9 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.text.InputType
+import android.view.View
 import android.view.WindowManager
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -49,6 +51,12 @@ object Dialogos {
         nota.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         if (existente != null) nota.setText(existente.nota)
         cont.addView(nota)
+        spinner?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                nota.hint = if (Categorias.lista[pos] == Categorias.OTROS) "Nota (obligatoria para Otros)" else "Nota (opcional)"
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
 
         val cal = Calendar.getInstance()
         if (mesSel != Store.monthKey(cal.timeInMillis)) {
@@ -67,7 +75,7 @@ object Dialogos {
         cont.addView(fechaBtn)
 
         var guardado = false
-        val dlg = builder
+        builder
             .setTitle(
                 when {
                     existente != null -> if (esGasto) "Editar gasto" else "Editar ingreso"
@@ -78,14 +86,24 @@ object Dialogos {
             .setView(cont)
             .setPositiveButton("Guardar", null)
             .setNegativeButton("Cancelar", null)
-            .create()
+        if (existente != null) {
+            builder.setNeutralButton("Borrar") { _, _ ->
+                Store.delete(act, existente.id)
+                guardado = true
+            }
+        }
+        val dlg = builder.create()
 
         dlg.setOnShowListener {
             dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val txt = monto.text.toString().trim()
                 val v = txt.toDoubleOrNull() ?: txt.replace(",", ".").toDoubleOrNull()
+                val cat = spinner?.selectedItem?.toString() ?: ""
                 if (v == null || v <= 0.0) {
                     monto.error = "Monto inválido"
+                } else if (cat == Categorias.OTROS && nota.text.toString().isBlank()) {
+                    nota.error = "Escribe en qué fue el gasto"
+                    nota.requestFocus()
                 } else {
                     val m = Movimiento(
                         existente?.id ?: System.currentTimeMillis(), tipo, v,

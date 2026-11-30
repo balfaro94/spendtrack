@@ -19,16 +19,30 @@ data class Movimiento(
 object Categorias {
     val lista = listOf(
         "Comida yo",
-        "Comida in couple / Dates",
+        "Dates",
         "Transporte",
         "Servicios",
         "Supermercado",
-        "For Yessi <3",
-        "Gym"
+        "Yessi \u2764\uFE0F",
+        "Otros"
     )
+    const val OTROS = "Otros"
+
+    /** Nombres viejos -> nuevos, para que lo ya registrado no se pierda. */
+    private val renombres = mapOf(
+        "Comida in couple / Dates" to "Dates",
+        "For Yessi <3" to "Yessi \u2764\uFE0F",
+        "Gym" to OTROS
+    )
+
+    fun migrar(m: Movimiento): Movimiento {
+        val nuevo = renombres[m.categoria] ?: return m
+        val nota = if (m.categoria == "Gym" && m.nota.isEmpty()) "Gym" else m.nota
+        return m.copy(categoria = nuevo, nota = nota)
+    }
     private val colores = listOf(
         0xFFFF7043.toInt(), 0xFFEC407A.toInt(), 0xFF42A5F5.toInt(), 0xFFFFCA28.toInt(),
-        0xFF66BB6A.toInt(), 0xFFAB47BC.toInt(), 0xFF26C6DA.toInt()
+        0xFF66BB6A.toInt(), 0xFFE53935.toInt(), 0xFF78909C.toInt()
     )
 
     fun color(c: String): Int {
@@ -47,12 +61,12 @@ object Store {
         val out = mutableListOf<Movimiento>()
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            out.add(
+            out.add(Categorias.migrar(
                 Movimiento(
                     o.getLong("id"), o.getString("tipo"), o.getDouble("monto"),
                     o.optString("categoria", ""), o.optString("nota", ""), o.getLong("fecha")
                 )
-            )
+            ))
         }
         return out
     }

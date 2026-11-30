@@ -242,7 +242,7 @@ class MainActivity : Activity() {
         // Movimientos
         val mov = tarjeta()
         mov.addView(texto("Movimientos", 16f, Ui.TXT, true))
-        mov.addView(texto("Toca uno para editarlo · mantén presionado para borrarlo", 12f, Ui.SUB))
+        mov.addView(texto("Toca un gasto o ingreso para editarlo o borrarlo", 12f, Ui.SUB))
         val df = SimpleDateFormat("dd/MM", Locale.US)
         val lista = delMes.sortedByDescending { it.fecha }
         if (lista.isEmpty()) mov.addView(texto("Nada registrado todavía", 13f, Ui.SUB))
