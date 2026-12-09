@@ -26,6 +26,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Categorias.lista(this) // primera vez: prepara categorías y migra datos viejos
         window.statusBarColor = Ui.BG
         window.navigationBarColor = Ui.BG
         val scroll = ScrollView(this)
@@ -95,7 +96,15 @@ class MainActivity : Activity() {
         val gastado = Store.gastos(delMes)
         val restante = ingreso - gastado
 
-        root.addView(texto("Mis Gastos", 24f, Ui.TXT, true))
+        val cab = LinearLayout(this)
+        cab.orientation = LinearLayout.HORIZONTAL
+        cab.gravity = Gravity.CENTER_VERTICAL
+        cab.addView(texto("Mis Gastos", 24f, Ui.TXT, true), peso())
+        val bCat = boton("Categorías", Ui.CARD)
+        bCat.textSize = 13f
+        bCat.setOnClickListener { startActivity(android.content.Intent(this, CategoriasActivity::class.java)) }
+        cab.addView(bCat, LinearLayout.LayoutParams(WRAP, dp(40)))
+        root.addView(cab)
 
         // Selector de mes
         val fila = LinearLayout(this)
@@ -165,13 +174,13 @@ class MainActivity : Activity() {
         if (gastosMes.isEmpty()) {
             cat.addView(texto("Sin gastos este mes", 13f, Ui.SUB))
         } else {
-            val porCat = Categorias.lista
-                .map { n -> Pair(n, gastosMes.filter { it.categoria == n }.sumOf { it.monto }) }
+            val porCat = gastosMes.groupBy { it.categoria }
+                .map { (n, l) -> Pair(n, l.sumOf { it.monto }) }
                 .filter { it.second > 0 }
                 .sortedByDescending { it.second }
             val dc = DonutView(this)
             dc.valores = porCat.map { it.second.toFloat() }
-            dc.colores = porCat.map { Categorias.color(it.first) }
+            dc.colores = porCat.map { Categorias.color(this, it.first) }
             dc.centro1 = Fmt.money(gastado)
             dc.centro2 = "gastado"
             val lpDc = LinearLayout.LayoutParams(MATCH, dp(170))
@@ -185,7 +194,7 @@ class MainActivity : Activity() {
                 val punto = View(this)
                 val pb = GradientDrawable()
                 pb.shape = GradientDrawable.OVAL
-                pb.setColor(Categorias.color(nombre))
+                pb.setColor(Categorias.color(this, nombre))
                 punto.background = pb
                 val lpP = LinearLayout.LayoutParams(dp(12), dp(12)); lpP.marginEnd = dp(10)
                 f.addView(punto, lpP)

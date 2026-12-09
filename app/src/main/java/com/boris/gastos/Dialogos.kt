@@ -34,12 +34,13 @@ object Dialogos {
         if (existente != null) monto.setText(String.format(Locale.US, "%.2f", existente.monto))
         cont.addView(monto)
 
+        val cats = Categorias.lista(act)
         var spinner: Spinner? = null
         if (esGasto) {
             val sp = Spinner(ctx)
-            sp.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, Categorias.lista)
+            sp.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, cats.map { it.nombre })
             if (existente != null) {
-                val idx = Categorias.lista.indexOf(existente.categoria)
+                val idx = cats.indexOfFirst { it.nombre == existente.categoria }
                 if (idx >= 0) sp.setSelection(idx)
             }
             cont.addView(sp)
@@ -53,7 +54,7 @@ object Dialogos {
         cont.addView(nota)
         spinner?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                nota.hint = if (Categorias.lista[pos] == Categorias.OTROS) "Nota (obligatoria para Otros)" else "Nota (opcional)"
+                nota.hint = if (cats[pos].notaObligatoria) "Nota (obligatoria)" else "Nota (opcional)"
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -101,7 +102,7 @@ object Dialogos {
                 val cat = spinner?.selectedItem?.toString() ?: ""
                 if (v == null || v <= 0.0) {
                     monto.error = "Monto inválido"
-                } else if (cat == Categorias.OTROS && nota.text.toString().isBlank()) {
+                } else if (cats.firstOrNull { it.nombre == cat }?.notaObligatoria == true && nota.text.toString().isBlank()) {
                     nota.error = "Escribe en qué fue el gasto"
                     nota.requestFocus()
                 } else {

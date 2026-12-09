@@ -18,6 +18,11 @@
         </activity>
 
         <activity
+            android:name=".CategoriasActivity"
+            android:exported="false"
+            android:label="Categorías" />
+
+        <activity
             android:name=".QuickAddActivity"
             android:exported="false"
             android:excludeFromRecents="true"

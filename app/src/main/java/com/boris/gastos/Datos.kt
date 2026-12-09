@@ -16,41 +16,6 @@ data class Movimiento(
     val fecha: Long
 )
 
-object Categorias {
-    val lista = listOf(
-        "Comida yo",
-        "Dates",
-        "Transporte",
-        "Servicios",
-        "Supermercado",
-        "Yessi \u2764\uFE0F",
-        "Otros"
-    )
-    const val OTROS = "Otros"
-
-    /** Nombres viejos -> nuevos, para que lo ya registrado no se pierda. */
-    private val renombres = mapOf(
-        "Comida in couple / Dates" to "Dates",
-        "For Yessi <3" to "Yessi \u2764\uFE0F",
-        "Gym" to OTROS
-    )
-
-    fun migrar(m: Movimiento): Movimiento {
-        val nuevo = renombres[m.categoria] ?: return m
-        val nota = if (m.categoria == "Gym" && m.nota.isEmpty()) "Gym" else m.nota
-        return m.copy(categoria = nuevo, nota = nota)
-    }
-    private val colores = listOf(
-        0xFFFF7043.toInt(), 0xFFEC407A.toInt(), 0xFF42A5F5.toInt(), 0xFFFFCA28.toInt(),
-        0xFF66BB6A.toInt(), 0xFFE53935.toInt(), 0xFF78909C.toInt()
-    )
-
-    fun color(c: String): Int {
-        val i = lista.indexOf(c)
-        return if (i >= 0) colores[i] else 0xFF9E9E9E.toInt()
-    }
-}
-
 object Store {
     private const val PREFS = "gastos"
     private const val KEY = "movimientos"
@@ -61,17 +26,17 @@ object Store {
         val out = mutableListOf<Movimiento>()
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            out.add(Categorias.migrar(
+            out.add(
                 Movimiento(
                     o.getLong("id"), o.getString("tipo"), o.getDouble("monto"),
                     o.optString("categoria", ""), o.optString("nota", ""), o.getLong("fecha")
                 )
-            ))
+            )
         }
         return out
     }
 
-    private fun save(ctx: Context, list: List<Movimiento>) {
+    fun save(ctx: Context, list: List<Movimiento>) {
         val arr = JSONArray()
         for (m in list) {
             val o = JSONObject()
@@ -90,6 +55,14 @@ object Store {
     fun update(ctx: Context, m: Movimiento) {
         save(ctx, all(ctx).map { if (it.id == m.id) m else it })
     }
+
+    /** Cambia la categoría de todos los gastos que tenían [de] a [a]. */
+    fun moverCategoria(ctx: Context, de: String, a: String) {
+        save(ctx, all(ctx).map { if (it.tipo == "gasto" && it.categoria == de) it.copy(categoria = a) else it })
+    }
+
+    fun contarCategoria(ctx: Context, nombre: String) =
+        all(ctx).count { it.tipo == "gasto" && it.categoria == nombre }
 
     fun delete(ctx: Context, id: Long) {
         save(ctx, all(ctx).filter { it.id != id })
