@@ -38,6 +38,7 @@ class MainActivity : Activity() {
         root.setPadding(p, p, p, dp(32))
         scroll.addView(root)
         setContentView(scroll)
+        if (!TourActivity.yaVisto(this)) startActivity(android.content.Intent(this, TourActivity::class.java))
     }
 
     override fun onResume() {
@@ -104,6 +105,11 @@ class MainActivity : Activity() {
         bCat.textSize = 13f
         bCat.setOnClickListener { startActivity(android.content.Intent(this, CategoriasActivity::class.java)) }
         cab.addView(bCat, LinearLayout.LayoutParams(WRAP, dp(40)))
+        val bAyuda = boton("?", Ui.CARD)
+        bAyuda.textSize = 16f
+        bAyuda.setOnClickListener { startActivity(android.content.Intent(this, TourActivity::class.java)) }
+        val lpAy = LinearLayout.LayoutParams(dp(40), dp(40)); lpAy.marginStart = dp(8)
+        cab.addView(bAyuda, lpAy)
         root.addView(cab)
 
         // Selector de mes

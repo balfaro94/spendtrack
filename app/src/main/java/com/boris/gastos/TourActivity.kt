@@ -1,0 +1,417 @@
+package com.boris.gastos
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.GestureDetector
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import kotlin.math.abs
+
+/** Tour para nuevos usuarios: explica la app con ejemplos de muestra. */
+class TourActivity : Activity() {
+
+    companion object {
+        private const val PREFS = "gastos"
+        private const val KEY = "tourVisto"
+
+        fun yaVisto(ctx: Context) =
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
+
+        fun marcarVisto(ctx: Context) =
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, true).apply()
+    }
+
+    private var pagina = 0
+    private val total = 6
+    private lateinit var contenido: LinearLayout
+    private lateinit var puntos: LinearLayout
+    private lateinit var bAtras: Button
+    private lateinit var bSiguiente: Button
+    private lateinit var gestos: GestureDetector
+
+    private val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
+    private val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Ui.BG
+        window.navigationBarColor = Ui.BG
+
+        val raiz = LinearLayout(this)
+        raiz.orientation = LinearLayout.VERTICAL
+        raiz.setBackgroundColor(Ui.BG)
+        raiz.setPadding(dp(20), dp(12), dp(20), dp(20))
+
+        val saltar = texto("Saltar", 14f, Ui.SUB)
+        saltar.gravity = Gravity.END
+        saltar.setPadding(dp(8), dp(8), dp(8), dp(8))
+        saltar.setOnClickListener { terminar(false) }
+        raiz.addView(saltar, LinearLayout.LayoutParams(MATCH, WRAP))
+
+        val scroll = ScrollView(this)
+        scroll.isFillViewport = true
+        contenido = LinearLayout(this)
+        contenido.orientation = LinearLayout.VERTICAL
+        contenido.gravity = Gravity.CENTER_HORIZONTAL
+        scroll.addView(contenido)
+        raiz.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+
+        puntos = LinearLayout(this)
+        puntos.orientation = LinearLayout.HORIZONTAL
+        puntos.gravity = Gravity.CENTER
+        val lpPts = LinearLayout.LayoutParams(MATCH, WRAP)
+        lpPts.topMargin = dp(12); lpPts.bottomMargin = dp(12)
+        raiz.addView(puntos, lpPts)
+
+        val nav = LinearLayout(this)
+        nav.orientation = LinearLayout.HORIZONTAL
+        bAtras = boton("Atrás", Ui.CARD)
+        bAtras.setOnClickListener { if (pagina > 0) { pagina--; render() } }
+        bSiguiente = boton("Siguiente", Ui.ACENTO)
+        bSiguiente.setOnClickListener { if (pagina < total - 1) { pagina++; render() } else terminar(false) }
+        val lp1 = LinearLayout.LayoutParams(0, dp(50), 1f); lp1.marginEnd = dp(6)
+        val lp2 = LinearLayout.LayoutParams(0, dp(50), 1f); lp2.marginStart = dp(6)
+        nav.addView(bAtras, lp1)
+        nav.addView(bSiguiente, lp2)
+        raiz.addView(nav)
+
+        setContentView(raiz)
+
+        gestos = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                val inicio = e1 ?: return false
+                val dx = e2.x - inicio.x
+                if (abs(dx) > dp(80) && abs(dx) > abs(e2.y - inicio.y)) {
+                    if (dx < 0 && pagina < total - 1) { pagina++; render(); return true }
+                    if (dx > 0 && pagina > 0) { pagina--; render(); return true }
+                }
+                return false
+            }
+        })
+        render()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        gestos.onTouchEvent(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (pagina > 0) { pagina--; render() } else terminar(false)
+    }
+
+    private fun terminar(abrirCategorias: Boolean) {
+        marcarVisto(this)
+        if (abrirCategorias) startActivity(Intent(this, CategoriasActivity::class.java))
+        finish()
+    }
+
+    // ---------- helpers ----------
+    private fun dp(v: Int) = Ui.dp(this, v)
+
+    private fun texto(s: String, size: Float = 15f, color: Int = Ui.TXT, bold: Boolean = false): TextView {
+        val t = TextView(this)
+        t.text = s
+        t.textSize = size
+        t.setTextColor(color)
+        if (bold) t.setTypeface(t.typeface, Typeface.BOLD)
+        return t
+    }
+
+    private fun boton(s: String, color: Int): Button {
+        val b = Button(this)
+        b.text = s
+        b.isAllCaps = false
+        b.textSize = 15f
+        b.setTextColor(Ui.TXT)
+        val g = GradientDrawable()
+        g.setColor(color)
+        g.cornerRadius = dp(12).toFloat()
+        b.background = g
+        return b
+    }
+
+    private fun fondo(color: Int, radio: Int): GradientDrawable {
+        val g = GradientDrawable()
+        g.setColor(color)
+        g.cornerRadius = dp(radio).toFloat()
+        return g
+    }
+
+    private fun circulo(color: Int): GradientDrawable {
+        val g = GradientDrawable()
+        g.shape = GradientDrawable.OVAL
+        g.setColor(color)
+        return g
+    }
+
+    private fun tarjeta(): LinearLayout {
+        val l = LinearLayout(this)
+        l.orientation = LinearLayout.VERTICAL
+        l.background = fondo(Ui.CARD, 16)
+        l.setPadding(dp(16), dp(14), dp(16), dp(14))
+        return l
+    }
+
+    private fun agregarDemo(v: View, alto: Int = WRAP) {
+        val lp = LinearLayout.LayoutParams(MATCH, alto)
+        lp.topMargin = dp(8); lp.bottomMargin = dp(18)
+        contenido.addView(v, lp)
+    }
+
+    private fun titulo(emoji: String, s: String) {
+        val e = texto(emoji, 40f)
+        e.gravity = Gravity.CENTER
+        contenido.addView(e, LinearLayout.LayoutParams(MATCH, WRAP))
+        val t = texto(s, 22f, Ui.TXT, true)
+        t.gravity = Gravity.CENTER
+        val lp = LinearLayout.LayoutParams(MATCH, WRAP)
+        lp.topMargin = dp(4); lp.bottomMargin = dp(10)
+        contenido.addView(t, lp)
+    }
+
+    private fun parrafo(s: String) {
+        val t = texto(s, 15f, Ui.SUB)
+        t.setLineSpacing(0f, 1.2f)
+        val lp = LinearLayout.LayoutParams(MATCH, WRAP)
+        lp.bottomMargin = dp(8)
+        contenido.addView(t, lp)
+    }
+
+    private fun pasos(vararg l: String) {
+        l.forEachIndexed { i, s ->
+            val f = LinearLayout(this)
+            f.orientation = LinearLayout.HORIZONTAL
+            f.setPadding(0, dp(5), 0, dp(5))
+            val n = texto("${i + 1}", 13f, Ui.TXT, true)
+            n.gravity = Gravity.CENTER
+            n.background = circulo(Ui.ACENTO)
+            val lpN = LinearLayout.LayoutParams(dp(24), dp(24))
+            lpN.marginEnd = dp(12)
+            f.addView(n, lpN)
+            val t = texto(s, 14f, Ui.TXT)
+            t.setLineSpacing(0f, 1.15f)
+            f.addView(t, LinearLayout.LayoutParams(0, WRAP, 1f))
+            contenido.addView(f, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+    }
+
+    private fun etiquetaDemo(): TextView {
+        val t = texto("EJEMPLO", 10f, Ui.SUB, true)
+        t.letterSpacing = 0.15f
+        t.setPadding(0, 0, 0, dp(6))
+        return t
+    }
+
+    private fun filaCategoria(nombre: String, color: Int, detalle: String): LinearLayout {
+        val f = LinearLayout(this)
+        f.orientation = LinearLayout.HORIZONTAL
+        f.gravity = Gravity.CENTER_VERTICAL
+        f.setPadding(0, dp(6), 0, dp(6))
+        val p = View(this)
+        p.background = circulo(color)
+        val lpP = LinearLayout.LayoutParams(dp(14), dp(14)); lpP.marginEnd = dp(10)
+        f.addView(p, lpP)
+        f.addView(texto(nombre, 14f, Ui.TXT, true), LinearLayout.LayoutParams(0, WRAP, 1f))
+        f.addView(texto(detalle, 13f, Ui.SUB))
+        return f
+    }
+
+    private fun campo(etiqueta: String, valor: String): LinearLayout {
+        val c = LinearLayout(this)
+        c.orientation = LinearLayout.VERTICAL
+        c.setPadding(0, dp(4), 0, dp(4))
+        c.addView(texto(etiqueta, 11f, Ui.SUB))
+        val v = texto(valor, 15f, Ui.TXT)
+        v.background = fondo(Ui.PISTA, 8)
+        v.setPadding(dp(10), dp(8), dp(10), dp(8))
+        c.addView(v, LinearLayout.LayoutParams(MATCH, WRAP))
+        return c
+    }
+
+    // ---------- páginas ----------
+    private fun render() {
+        contenido.removeAllViews()
+        when (pagina) {
+            0 -> paginaBienvenida()
+            1 -> paginaIngresos()
+            2 -> paginaGastos()
+            3 -> paginaCategorias()
+            4 -> paginaGraficos()
+            5 -> paginaWidget()
+        }
+
+        puntos.removeAllViews()
+        for (i in 0 until total) {
+            val d = View(this)
+            d.background = circulo(if (i == pagina) Ui.ACENTO else Ui.PISTA)
+            val lp = LinearLayout.LayoutParams(dp(if (i == pagina) 10 else 8), dp(if (i == pagina) 10 else 8))
+            lp.marginStart = dp(4); lp.marginEnd = dp(4)
+            puntos.addView(d, lp)
+        }
+        bAtras.visibility = if (pagina == 0) View.INVISIBLE else View.VISIBLE
+        bSiguiente.text = if (pagina == total - 1) "Empezar" else "Siguiente"
+    }
+
+    private fun paginaBienvenida() {
+        titulo("👋", "Bienvenido a Mis Gastos")
+        val d = DonutView(this)
+        val (v, c) = Draw.porcionesIngreso(350.0, 1000.0)
+        d.valores = v; d.colores = c
+        d.centro1 = "65%"; d.centro2 = "restante"
+        agregarDemo(d, dp(170))
+        parrafo("Registra lo que te entra y lo que gastas, y mira en todo momento cuánto te queda del mes.")
+        parrafo("En los próximos pasos te muestro cómo funciona con ejemplos. Desliza o toca Siguiente.")
+    }
+
+    private fun paginaIngresos() {
+        titulo("💵", "Tus ingresos son el 100%")
+        val t = tarjeta()
+        t.addView(etiquetaDemo())
+        val f = LinearLayout(this)
+        f.orientation = LinearLayout.HORIZONTAL
+        f.gravity = Gravity.CENTER_VERTICAL
+        val d = DonutView(this)
+        val (v, c) = Draw.porcionesIngreso(350.0, 1000.0)
+        d.valores = v; d.colores = c
+        d.centro1 = "65%"; d.centro2 = "restante"
+        f.addView(d, LinearLayout.LayoutParams(dp(110), dp(110)))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(14), 0, 0, 0)
+        col.addView(texto("Ingresos  $1,000.00", 14f, Ui.TXT, true))
+        col.addView(texto("Gastado  $350.00", 14f, Ui.ROJO, true))
+        col.addView(texto("Restante  $650.00", 14f, Ui.VERDE, true))
+        f.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
+        t.addView(f)
+        agregarDemo(t)
+        pasos(
+            "Toca \"+ Ingreso\" y pon lo que recibes: salario, quincena, un pago extra…",
+            "Puedes agregar varios ingresos en el mes; se suman.",
+            "Cada gasto se resta: el verde es lo que te queda y el rojo lo que ya gastaste."
+        )
+    }
+
+    private fun paginaGastos() {
+        titulo("🧾", "Registrar un gasto")
+        val t = tarjeta()
+        t.addView(etiquetaDemo())
+        t.addView(texto("Nuevo gasto", 17f, Ui.TXT, true))
+        t.addView(campo("Monto", "12.50"))
+        t.addView(campo("Categoría", "Comida  ▾"))
+        t.addView(campo("Nota", "Almuerzo con el equipo"))
+        t.addView(campo("Fecha", "09/12/2026"))
+        agregarDemo(t)
+        pasos(
+            "Toca \"+ Gasto\", escribe el monto y escoge la categoría.",
+            "La nota es opcional, salvo en categorías que marques como \"nota obligatoria\".",
+            "¿Te equivocaste? En Movimientos toca el gasto para editarlo o borrarlo."
+        )
+    }
+
+    private fun paginaCategorias() {
+        titulo("🏷️", "Crea tus categorías")
+        parrafo("Las categorías son tuyas: ponles el nombre que quieras, con emojis incluidos, y el color que más te guste.")
+        val t = tarjeta()
+        t.addView(etiquetaDemo())
+        t.addView(filaCategoria("Comida 🍔", Categorias.PALETA[0], "↑ ↓"))
+        t.addView(filaCategoria("Gym 🏋️", Categorias.PALETA[7], "↑ ↓"))
+        t.addView(filaCategoria("Mascota 🐶", Categorias.PALETA[8], "↑ ↓"))
+        t.addView(filaCategoria("Otros", Categorias.PALETA[11], "nota obligatoria"))
+        agregarDemo(t)
+        pasos(
+            "En la pantalla principal toca \"Categorías\" (arriba a la derecha).",
+            "Toca \"+ Nueva categoría\", escribe el nombre y escoge un color.",
+            "Marca \"Nota obligatoria\" si quieres que siempre expliques ese gasto (ideal para \"Otros\").",
+            "Toca una categoría para renombrarla o borrarla. Si la borras, eliges a cuál pasar sus gastos.",
+            "Con las flechas ↑ ↓ ordenas cómo aparecen al registrar un gasto."
+        )
+        val b = boton("Crear mis categorías ahora", Ui.ACENTO)
+        b.setOnClickListener { terminar(true) }
+        val lp = LinearLayout.LayoutParams(MATCH, dp(48))
+        lp.topMargin = dp(14)
+        contenido.addView(b, lp)
+    }
+
+    private fun paginaGraficos() {
+        titulo("📊", "Mira en qué se va tu dinero")
+        val t = tarjeta()
+        t.addView(etiquetaDemo())
+        val d = DonutView(this)
+        d.valores = listOf(140f, 90f, 70f, 50f)
+        d.colores = listOf(Categorias.PALETA[0], Categorias.PALETA[2], Categorias.PALETA[4], Categorias.PALETA[11])
+        d.centro1 = "$350.00"; d.centro2 = "gastado"
+        t.addView(d, LinearLayout.LayoutParams(MATCH, dp(130)))
+        val b = BarView(this)
+        b.valores = listOf(20f, 45f, 45f, 90f, 130f, 150f, 210f, 230f, 290f, 350f)
+        b.etiquetas = (1..10).map { it.toString() }
+        b.linea = 1000f
+        b.resaltar = 9
+        val lpB = LinearLayout.LayoutParams(MATCH, dp(110)); lpB.topMargin = dp(10)
+        t.addView(b, lpB)
+        agregarDemo(t)
+        pasos(
+            "Gráfico por categoría: cuánto y qué % se lleva cada una.",
+            "Día a día: cuánto llevas acumulado frente a tus ingresos (línea verde). Si una barra pasa la línea, se pone roja.",
+            "Últimos 6 meses para comparar. Cambia de mes con ‹ › arriba; toca el nombre del mes para volver al actual."
+        )
+    }
+
+    private fun paginaWidget() {
+        titulo("📱", "Usa el widget")
+        val w = LinearLayout(this)
+        w.orientation = LinearLayout.VERTICAL
+        w.background = fondo(0xE6101418.toInt(), 20)
+        w.setPadding(dp(10), dp(8), dp(10), dp(10))
+        val m = texto("Diciembre 2026", 11f, Ui.SUB)
+        m.gravity = Gravity.CENTER
+        w.addView(m, LinearLayout.LayoutParams(MATCH, WRAP))
+        val fr = FrameLayout(this)
+        val img = ImageView(this)
+        img.setImageBitmap(Draw.widgetBitmap(350.0, 1000.0, 300))
+        img.scaleType = ImageView.ScaleType.FIT_CENTER
+        fr.addView(img, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(120)))
+        for ((txt, col, grav) in listOf(
+            Triple("+", 0xFF2E7D32.toInt(), Gravity.BOTTOM or Gravity.START),
+            Triple("−", 0xFFC62828.toInt(), Gravity.BOTTOM or Gravity.END)
+        )) {
+            val b = texto(txt, 20f, Ui.TXT, true)
+            b.gravity = Gravity.CENTER
+            b.background = circulo(col)
+            val lp = FrameLayout.LayoutParams(dp(32), dp(32))
+            lp.gravity = grav
+            fr.addView(b, lp)
+        }
+        w.addView(fr)
+        val r = texto("Restante $650.00", 11f, Ui.VERDE, true)
+        r.gravity = Gravity.CENTER
+        w.addView(r, LinearLayout.LayoutParams(MATCH, WRAP))
+        val g = texto("Gastado $350.00", 11f, Ui.ROJO)
+        g.gravity = Gravity.CENTER
+        w.addView(g, LinearLayout.LayoutParams(MATCH, WRAP))
+
+        val cont = LinearLayout(this)
+        cont.gravity = Gravity.CENTER
+        cont.addView(w, LinearLayout.LayoutParams(dp(170), WRAP))
+        agregarDemo(cont)
+        pasos(
+            "Mantén presionado un espacio vacío de tu pantalla de inicio y entra a \"Widgets\".",
+            "Busca \"Mis Gastos\" y arrástralo a donde quieras. Puedes cambiarle el tamaño.",
+            "+ verde agrega un ingreso y − rojo agrega un gasto, sin abrir la app.",
+            "Toca el gráfico para abrir la app completa."
+        )
+        parrafo("Puedes volver a ver este tour cuando quieras con el botón ? de la pantalla principal.")
+    }
+}

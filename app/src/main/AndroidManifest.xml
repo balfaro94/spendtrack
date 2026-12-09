@@ -23,6 +23,10 @@
             android:label="Categorías" />
 
         <activity
+            android:name=".TourActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".QuickAddActivity"
             android:exported="false"
             android:excludeFromRecents="true"
