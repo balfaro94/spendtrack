@@ -46,6 +46,11 @@ class MainActivity : Activity() {
         if (!TourActivity.yaVisto(this)) startActivity(android.content.Intent(this, TourActivity::class.java))
     }
 
+    override fun onPause() {
+        super.onPause()
+        Respaldo.auto(this)   // si el respaldo automático está activo, guarda la copia al salir
+    }
+
     override fun onResume() {
         super.onResume()
         render()
@@ -94,7 +99,7 @@ class MainActivity : Activity() {
     private fun peso(w: Float = 1f) = LinearLayout.LayoutParams(0, WRAP, w)
 
     private fun menu() {
-        val ops = arrayOf("Por cobrar", "Pagos automáticos", "Fuentes y tarjetas", "Categorías y metas", "Ver tour de la app")
+        val ops = arrayOf("Por cobrar", "Pagos automáticos", "Fuentes y tarjetas", "Categorías y metas", "Respaldo", "Ver tour de la app")
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setItems(ops) { _, i ->
                 val c = when (i) {
@@ -102,6 +107,7 @@ class MainActivity : Activity() {
                     1 -> PagosAutoActivity::class.java
                     2 -> FuentesActivity::class.java
                     3 -> CategoriasActivity::class.java
+                    4 -> RespaldoActivity::class.java
                     else -> TourActivity::class.java
                 }
                 startActivity(android.content.Intent(this, c))

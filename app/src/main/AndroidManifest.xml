@@ -38,6 +38,10 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
+            android:name=".RespaldoActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".PagosAutoActivity"
             android:exported="false" />
 
