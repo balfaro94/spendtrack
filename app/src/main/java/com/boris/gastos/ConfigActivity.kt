@@ -53,7 +53,11 @@ class ConfigActivity : Activity() {
 
         seccion(root, "AYUDA")
         val g3 = grupo(root)
-        opcion(g3, "📖", "Ver el tutorial", "Cómo funciona la app, paso a paso", TourActivity::class.java)
+        opcion(g3, "📖", "Ver la guía otra vez", "Te señala en la pantalla dónde está cada cosa", null) {
+            getSharedPreferences("gastos", MODE_PRIVATE).edit().putBoolean("verGuia", true).apply()
+            finish()
+        }
+        opcion(g3, "📚", "Guía con ejemplos", "Explicación detallada con ejemplos de cada función", TourActivity::class.java)
 
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "" }
         val v = texto("Mis Gastos · versión $version", 12f, Ui.SUB)
@@ -90,7 +94,7 @@ class ConfigActivity : Activity() {
         return g
     }
 
-    private fun opcion(g: LinearLayout, icono: String, titulo: String, detalle: String, destino: Class<*>) {
+    private fun opcion(g: LinearLayout, icono: String, titulo: String, detalle: String, destino: Class<*>?, accion: (() -> Unit)? = null) {
         val f = LinearLayout(this)
         f.orientation = LinearLayout.HORIZONTAL
         f.gravity = Gravity.CENTER_VERTICAL
@@ -105,7 +109,7 @@ class ConfigActivity : Activity() {
         col.addView(texto(detalle, 12f, Ui.SUB))
         f.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
         f.addView(texto("›", 22f, Ui.SUB))
-        f.setOnClickListener { startActivity(Intent(this, destino)) }
+        f.setOnClickListener { if (accion != null) accion() else if (destino != null) startActivity(Intent(this, destino)) }
         g.addView(f)
     }
 }

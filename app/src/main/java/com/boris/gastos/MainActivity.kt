@@ -23,6 +23,13 @@ class MainActivity : Activity() {
     private val POR_COBRAR = "Pagado por otros 🤝"
     private var filtro: String? = null   // id de fuente para filtrar gráficos y movimientos
     private lateinit var root: LinearLayout
+    private lateinit var scroll: ScrollView
+    // vistas que señala la guía
+    private var gConf: View? = null; private var gMes: View? = null; private var gResumen: View? = null
+    private var gIngreso: View? = null; private var gGasto: View? = null; private var gVoz: View? = null
+    private var gFuentes: View? = null; private var gAgregarFuente: View? = null; private var gCobrar: View? = null
+    private var gCat: View? = null; private var gMov: View? = null
+    private var guiaActiva = false
 
     private val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
     private val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
@@ -32,7 +39,7 @@ class MainActivity : Activity() {
         Categorias.lista(this) // primera vez: prepara categorías y migra datos viejos
         window.statusBarColor = Ui.BG
         window.navigationBarColor = Ui.BG
-        val scroll = ScrollView(this)
+        scroll = ScrollView(this)
         scroll.setBackgroundColor(Ui.BG)
         scroll.isFillViewport = true
         root = LinearLayout(this)
@@ -43,7 +50,7 @@ class MainActivity : Activity() {
         setContentView(scroll)
         PagosAuto.crearCanal(this)
         PagosAuto.programar(this)
-        if (!TourActivity.yaVisto(this)) startActivity(android.content.Intent(this, TourActivity::class.java))
+
     }
 
     override fun onPause() {
@@ -54,6 +61,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         render()
+        val pide = getSharedPreferences("gastos", MODE_PRIVATE).getBoolean("verGuia", false)
+        if (!guiaActiva && (!TourActivity.yaVisto(this) || pide)) {
+            getSharedPreferences("gastos", MODE_PRIVATE).edit().putBoolean("verGuia", false).apply()
+            root.post { mostrarGuia() }
+        }
     }
 
     // ---------- helpers ----------
@@ -114,6 +126,41 @@ class MainActivity : Activity() {
                 }
                 startActivity(android.content.Intent(this, c))
             }.show()
+    }
+
+    private fun mostrarGuia() {
+        guiaActiva = true
+        val pasos = listOf(
+            PasoGuia({ null }, "¡Bienvenido a Mis Gastos! 👋", "Te muestro dónde está cada cosa. Toca Siguiente para ver el recorrido."),
+            PasoGuia({ gConf }, "Configuración", "Aquí puedes crear tus categorías y metas, agregar tus tarjetas, pagos automáticos, hacer respaldo y volver a ver esta guía."),
+            PasoGuia({ gMes }, "Cambiar de mes", "Aquí puedes moverte entre meses con ‹ ›. Toca el nombre del mes para volver al actual."),
+            PasoGuia({ gResumen }, "Tu resumen del mes", "Aquí ves tus ingresos (son el 100%), lo que llevas gastado y lo que te queda."),
+            PasoGuia({ gIngreso }, "Registrar un ingreso", "Aquí puedes agregar lo que te entra: salario, quincena, una venta…"),
+            PasoGuia({ gGasto }, "Registrar un gasto", "Aquí puedes anotar un gasto: monto, categoría y con qué pagaste. También puedes dividir la cuenta con amigos."),
+            PasoGuia({ gVoz }, "Asistente de voz", "Aquí puedes decirlo en vez de escribirlo: \"gasté 10 dólares en efectivo en almuerzo\". Si le falta algo, te pregunta."),
+            PasoGuia({ gFuentes }, "Tus fuentes", "Aquí ves cuánto tienes disponible en efectivo y en cada tarjeta. Toca una para ver solo sus gráficos y movimientos."),
+            PasoGuia({ gAgregarFuente }, "Agregar tarjetas", "Aquí puedes agregar tus tarjetas de crédito: nombre, banco, color, tu tope de gasto y apodos para la voz."),
+            PasoGuia({ gCobrar }, "Por cobrar", "Aquí llevas quién te debe, sus abonos, y desde aquí le mandas el detalle por WhatsApp."),
+            PasoGuia({ gCat }, "Gastos por categoría", "Aquí ves en qué se te va el dinero. Las metas por categoría aparecen justo debajo."),
+            PasoGuia({ gMov }, "Movimientos", "Aquí está todo lo que registraste en el mes. Toca uno para editarlo o borrarlo."),
+            PasoGuia({ null }, "Agrega los widgets 📱", "En tu pantalla de inicio mantén presionado un espacio vacío → Widgets → Mis Gastos. Hay uno de disponible por fuente, uno de metas y uno con el micrófono para registrar por voz sin abrir la app.")
+        )
+        val contenido = findViewById<android.widget.FrameLayout>(android.R.id.content)
+        val guia = GuiaOverlay(this, pasos, { v, listo ->
+            // Lleva la sección a la vista antes de iluminarla
+            val r = android.graphics.Rect()
+            v.getDrawingRect(r)
+            root.offsetDescendantRectToMyCoords(v, r)
+            scroll.scrollTo(0, (r.top - scroll.height / 3).coerceAtLeast(0))
+            scroll.post { listo() }
+        }, {
+            guiaActiva = false
+            TourActivity.marcarVisto(this)
+            scroll.smoothScrollTo(0, 0)
+        })
+        contenido.addView(guia, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT))
+        guia.post { guia.empezar() }
     }
 
     private fun verPrestamo(m: Movimiento) {
@@ -209,6 +256,7 @@ class MainActivity : Activity() {
         cab.gravity = Gravity.CENTER_VERTICAL
         cab.addView(texto("Mis Gastos", 24f, Ui.TXT, true), peso())
         val bConf = boton("⚙", Ui.CARD)
+        gConf = bConf
         bConf.textSize = 22f
         bConf.setPadding(0, 0, 0, 0)
         bConf.minWidth = 0; bConf.minimumWidth = 0; bConf.minHeight = 0; bConf.minimumHeight = 0
@@ -218,6 +266,7 @@ class MainActivity : Activity() {
 
         // Selector de mes
         val fila = LinearLayout(this)
+        gMes = fila
         fila.orientation = LinearLayout.HORIZONTAL
         fila.gravity = Gravity.CENTER_VERTICAL
         val lpFila = LinearLayout.LayoutParams(MATCH, WRAP)
@@ -239,6 +288,7 @@ class MainActivity : Activity() {
 
         // Resumen
         val res = tarjeta()
+        gResumen = res
         val resFila = LinearLayout(this)
         resFila.orientation = LinearLayout.HORIZONTAL
         resFila.gravity = Gravity.CENTER_VERTICAL
@@ -268,8 +318,10 @@ class MainActivity : Activity() {
         lpB.topMargin = dp(12)
         bots.layoutParams = lpB
         val bIng = boton("+ Ingreso", 0xFF2E7D32.toInt())
+        gIngreso = bIng
         bIng.setOnClickListener { Dialogos.agregar(this, "ingreso", mes) { if (it) render() } }
         val bGas = boton("+ Gasto", 0xFFC62828.toInt())
+        gGasto = bGas
         bGas.setOnClickListener { Dialogos.agregar(this, "gasto", mes) { if (it) render() } }
         val lp1 = LinearLayout.LayoutParams(0, dp(50), 1f); lp1.marginEnd = dp(6)
         val lp2 = LinearLayout.LayoutParams(0, dp(50), 1f); lp2.marginStart = dp(6)
@@ -277,6 +329,7 @@ class MainActivity : Activity() {
         bots.addView(bGas, lp2)
         root.addView(bots)
         val bVoz = boton("🎤  Dímelo por voz", Ui.ACENTO)
+        gVoz = bVoz
         bVoz.setPadding(0, 0, 0, 0)
         bVoz.setOnClickListener { startActivity(android.content.Intent(this, VozActivity::class.java)) }
         val lpVoz = LinearLayout.LayoutParams(MATCH, dp(50)); lpVoz.topMargin = dp(10)
@@ -286,6 +339,7 @@ class MainActivity : Activity() {
         val fuentes = Fuentes.lista(this)
         if (filtro != null && fuentes.none { it.id == filtro }) filtro = null
         val fCard = tarjeta()
+        gFuentes = fCard
         fCard.addView(texto("Mis fuentes · disponible", 16f, Ui.TXT, true))
         fCard.addView(texto("Toca una para filtrar los gráficos y movimientos", 12f, Ui.SUB))
         for (f in fuentes) fCard.addView(filaFuente(f, todos))
@@ -301,6 +355,7 @@ class MainActivity : Activity() {
             fb.addView(bPago, lpP)
         }
         val bAdm = boton("+ Tarjeta / cuenta", Ui.PISTA)
+        gAgregarFuente = bAdm
         bAdm.textSize = 14f
         bAdm.setOnClickListener { startActivity(android.content.Intent(this, FuentesActivity::class.java)) }
         val lpA = LinearLayout.LayoutParams(0, dp(44), 1f); lpA.marginStart = dp(6)
@@ -310,6 +365,7 @@ class MainActivity : Activity() {
 
         // Por cobrar
         val deben = tarjeta()
+        gCobrar = deben
         deben.orientation = LinearLayout.HORIZONTAL
         deben.gravity = Gravity.CENTER_VERTICAL
         val colD = LinearLayout(this)
@@ -360,6 +416,7 @@ class MainActivity : Activity() {
 
         // Por categoría
         val cat = tarjeta()
+        gCat = cat
         cat.addView(texto("Gastos por categoría", 16f, Ui.TXT, true))
         val gastosMes = delMes.filter { Store.esSalida(it) && pasaFiltro(it) }
         val gastadoVista = gastosMes.sumOf { it.monto }
@@ -489,6 +546,7 @@ class MainActivity : Activity() {
 
         // Movimientos
         val mov = tarjeta()
+        gMov = mov
         mov.addView(texto("Movimientos", 16f, Ui.TXT, true))
         mov.addView(texto("Toca un movimiento para editarlo o borrarlo", 12f, Ui.SUB))
         val df = SimpleDateFormat("dd/MM", Locale.US)
