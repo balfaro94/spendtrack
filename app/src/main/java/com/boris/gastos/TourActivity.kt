@@ -413,7 +413,7 @@ class TourActivity : Activity() {
         pasos(
             "Al registrar un gasto, marca \"Dividir cuenta con otros\".",
             "Elige partes iguales (entre cuántos y si te incluyes) o montos por persona. Si la suma no cuadra con el total, te avisa.",
-            "Tu parte queda como tu gasto; lo de los demás pasa solo a \"Me deben\".",
+            "Tu parte queda como tu gasto; lo de los demás pasa solo a \"Por cobrar\".",
             "También puedes anotar deudas a mano (ej. algo que vendiste): no cuentan como gasto.",
             "Toca \"Abonar\" cuando te paguen: entra como ingreso a tu efectivo. Al completar, márcalo con el check y se va al final.",
             "Con \"Compartir\" mandas por WhatsApp el detalle con el total en negritas."

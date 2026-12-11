@@ -23,7 +23,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/** "Me deben": personas que me deben, sus abonos, archivar y compartir por WhatsApp. */
+/** "Por cobrar": personas que me deben, sus abonos, archivar y compartir por WhatsApp. */
 class DeudoresActivity : Activity() {
 
     private lateinit var root: LinearLayout
@@ -135,7 +135,7 @@ class DeudoresActivity : Activity() {
         atras.setPadding(dp(4), 0, dp(14), 0)
         atras.setOnClickListener { finish() }
         cab.addView(atras)
-        cab.addView(texto("Me deben", 22f, Ui.TXT, true))
+        cab.addView(texto("Por cobrar", 22f, Ui.TXT, true))
         root.addView(cab)
 
         val todos = Deudas.ordenados(this)

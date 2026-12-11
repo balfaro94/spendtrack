@@ -92,7 +92,7 @@ class MainActivity : Activity() {
     private fun peso(w: Float = 1f) = LinearLayout.LayoutParams(0, WRAP, w)
 
     private fun menu() {
-        val ops = arrayOf("Me deben", "Fuentes y tarjetas", "Categorías", "Ver tour de la app")
+        val ops = arrayOf("Por cobrar", "Fuentes y tarjetas", "Categorías", "Ver tour de la app")
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setItems(ops) { _, i ->
                 val c = when (i) {
@@ -111,8 +111,8 @@ class MainActivity : Activity() {
         else personas.joinToString("\n") { "• ${it.first}: ${Fmt.money(it.second)}" }
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Pagaste ${Fmt.money(m.monto)} por otros")
-            .setMessage("${m.nota}\nCon: ${Fuentes.nombre(this, m.fuente)}\n\n$detalle\n\nPara cambiar montos o registrar abonos, ve a \"Me deben\".")
-            .setPositiveButton("Ir a Me deben") { _, _ ->
+            .setMessage("${m.nota}\nCon: ${Fuentes.nombre(this, m.fuente)}\n\n$detalle\n\nPara cambiar montos o registrar abonos, ve a \"Por cobrar\".")
+            .setPositiveButton("Ir a Por cobrar") { _, _ ->
                 startActivity(android.content.Intent(this, DeudoresActivity::class.java))
             }
             .setNeutralButton("Borrar") { _, _ ->
@@ -295,13 +295,13 @@ class MainActivity : Activity() {
         fCard.addView(fb)
         root.addView(fCard)
 
-        // Me deben
+        // Por cobrar
         val deben = tarjeta()
         deben.orientation = LinearLayout.HORIZONTAL
         deben.gravity = Gravity.CENTER_VERTICAL
         val colD = LinearLayout(this)
         colD.orientation = LinearLayout.VERTICAL
-        colD.addView(texto("Me deben 🤝", 16f, Ui.TXT, true))
+        colD.addView(texto("Por cobrar 🤝", 16f, Ui.TXT, true))
         val nDeben = Deudas.lista(this).count { !it.archivado && it.pendiente > 0.005 }
         colD.addView(texto(
             if (nDeben == 0) "Nadie te debe · toca para anotar" else if (nDeben == 1) "1 persona · toca para ver" else "$nDeben personas · toca para ver",

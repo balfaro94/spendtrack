@@ -20,7 +20,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-/** Dividir una cuenta: mi parte queda como gasto y lo de los demás pasa a "Me deben". */
+/** Dividir una cuenta: mi parte queda como gasto y lo de los demás pasa a "Por cobrar". */
 object Division {
     private const val TEMA = android.R.style.Theme_DeviceDefault_Dialog_Alert
 
