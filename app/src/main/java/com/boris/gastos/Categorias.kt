@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Categoria(val nombre: String, val color: Int, val notaObligatoria: Boolean)
+data class Categoria(val nombre: String, val color: Int, val notaObligatoria: Boolean, val meta: Double = 0.0, val enWidget: Boolean = false)
 
 /** Categorías definidas por el usuario, guardadas en el teléfono. */
 object Categorias {
@@ -52,7 +52,7 @@ object Categorias {
         val out = mutableListOf<Categoria>()
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            out.add(Categoria(o.getString("nombre"), o.getInt("color"), o.optBoolean("notaObligatoria", false)))
+            out.add(Categoria(o.getString("nombre"), o.getInt("color"), o.optBoolean("notaObligatoria", false), o.optDouble("meta", 0.0), o.optBoolean("enWidget", false)))
         }
         return out
     }
@@ -63,10 +63,18 @@ object Categorias {
         val arr = JSONArray()
         for (c in l) {
             val o = JSONObject()
-            o.put("nombre", c.nombre); o.put("color", c.color); o.put("notaObligatoria", c.notaObligatoria)
+            o.put("nombre", c.nombre); o.put("color", c.color); o.put("notaObligatoria", c.notaObligatoria); o.put("meta", c.meta); o.put("enWidget", c.enWidget)
             arr.put(o)
         }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+        MetasWidget.refresh(ctx)
+    }
+
+    /** Categorías que salen en el widget de metas: las marcadas (o las primeras con meta), máximo 4. */
+    fun paraWidget(ctx: Context): List<Categoria> {
+        val conMeta = lista(ctx).filter { it.meta > 0 }
+        val marcadas = conMeta.filter { it.enWidget }
+        return (if (marcadas.isNotEmpty()) marcadas else conMeta).take(4)
     }
 
     /** Primera vez: si ya hay datos de versiones viejas los conserva, si no usa las genéricas. */

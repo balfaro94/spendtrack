@@ -41,6 +41,8 @@ class MainActivity : Activity() {
         root.setPadding(p, p, p, dp(32))
         scroll.addView(root)
         setContentView(scroll)
+        PagosAuto.crearCanal(this)
+        PagosAuto.programar(this)
         if (!TourActivity.yaVisto(this)) startActivity(android.content.Intent(this, TourActivity::class.java))
     }
 
@@ -92,13 +94,14 @@ class MainActivity : Activity() {
     private fun peso(w: Float = 1f) = LinearLayout.LayoutParams(0, WRAP, w)
 
     private fun menu() {
-        val ops = arrayOf("Por cobrar", "Fuentes y tarjetas", "Categorías", "Ver tour de la app")
+        val ops = arrayOf("Por cobrar", "Pagos automáticos", "Fuentes y tarjetas", "Categorías y metas", "Ver tour de la app")
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setItems(ops) { _, i ->
                 val c = when (i) {
                     0 -> DeudoresActivity::class.java
-                    1 -> FuentesActivity::class.java
-                    2 -> CategoriasActivity::class.java
+                    1 -> PagosAutoActivity::class.java
+                    2 -> FuentesActivity::class.java
+                    3 -> CategoriasActivity::class.java
                     else -> TourActivity::class.java
                 }
                 startActivity(android.content.Intent(this, c))
@@ -311,6 +314,26 @@ class MainActivity : Activity() {
         deben.setOnClickListener { startActivity(android.content.Intent(this, DeudoresActivity::class.java)) }
         root.addView(deben)
 
+        // Pagos automáticos pendientes
+        val pendientes = PagosAuto.lista(this).filter { PagosAuto.pendienteHoy(it) }
+        if (pendientes.isNotEmpty()) {
+            val pa = tarjeta()
+            pa.addView(texto("⏰ Pagos automáticos por marcar", 15f, NARANJA, true))
+            for (p in pendientes) {
+                val f = LinearLayout(this)
+                f.orientation = LinearLayout.HORIZONTAL
+                f.gravity = Gravity.CENTER_VERTICAL
+                f.setPadding(0, dp(6), 0, 0)
+                f.addView(texto("${p.nombre} · ${Fmt.money(p.monto)}\n${Fuentes.nombre(this, p.fuente)}", 13f, Ui.TXT), peso())
+                val b = boton("Ya se pagó", 0xFF2E7D32.toInt())
+                b.textSize = 13f
+                b.setOnClickListener { PagosAuto.marcarPagado(this, p.id); render() }
+                f.addView(b, LinearLayout.LayoutParams(WRAP, dp(38)))
+                pa.addView(f)
+            }
+            root.addView(pa)
+        }
+
         val fSel = fuentes.firstOrNull { it.id == filtro }
         if (fSel != null) {
             val aviso = tarjeta()
@@ -364,6 +387,43 @@ class MainActivity : Activity() {
             }
         }
         root.addView(cat)
+
+        // Metas por categoría
+        val conMeta = Categorias.lista(this).filter { it.meta > 0 }
+        if (conMeta.isNotEmpty()) {
+            val mc = tarjeta()
+            mc.addView(texto("Metas del mes", 16f, Ui.TXT, true))
+            mc.addView(texto("Lo máximo que planeas gastar por categoría", 12f, Ui.SUB))
+            val gastosPropios = delMes.filter { it.tipo == "gasto" && pasaFiltro(it) }
+            for (c in conMeta) {
+                val g = gastosPropios.filter { it.categoria == c.nombre }.sumOf { it.monto }
+                val frac = (g / c.meta).coerceIn(0.0, 1.0).toFloat()
+                val pasado = g > c.meta
+                val f = LinearLayout(this)
+                f.orientation = LinearLayout.HORIZONTAL
+                f.gravity = Gravity.CENTER_VERTICAL
+                f.setPadding(0, dp(10), 0, dp(4))
+                f.addView(texto(c.nombre, 14f, Ui.TXT, true), peso())
+                f.addView(texto("${Fmt.money(g)} de ${Fmt.money(c.meta)}", 13f, if (pasado) Ui.ROJO else Ui.SUB, pasado))
+                mc.addView(f)
+                val barra = LinearLayout(this)
+                barra.orientation = LinearLayout.HORIZONTAL
+                val bg = GradientDrawable(); bg.setColor(Ui.PISTA); bg.cornerRadius = dp(3).toFloat()
+                barra.background = bg
+                val lleno = View(this)
+                val lg = GradientDrawable()
+                lg.setColor(if (pasado) Ui.ROJO else if (frac >= 0.8f) NARANJA else c.color)
+                lg.cornerRadius = dp(3).toFloat()
+                lleno.background = lg
+                barra.addView(lleno, LinearLayout.LayoutParams(0, dp(6), frac))
+                barra.addView(View(this), LinearLayout.LayoutParams(0, dp(6), 1f - frac))
+                mc.addView(barra, LinearLayout.LayoutParams(MATCH, dp(6)))
+                val resto = c.meta - g
+                mc.addView(texto(if (pasado) "Te pasaste por ${Fmt.money(-resto)}" else "Te quedan ${Fmt.money(resto)}",
+                    11f, if (pasado) Ui.ROJO else Ui.SUB))
+            }
+            root.addView(mc)
+        }
 
         // Acumulado por día del mes
         val dia = tarjeta()

@@ -55,6 +55,7 @@ class GastosWidget : AppWidgetProvider() {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("w_pagina_$id", p).apply()
 
         fun refresh(ctx: Context) {
+            MetasWidget.refresh(ctx)
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, GastosWidget::class.java))
             for (id in ids) update(ctx, mgr, id)

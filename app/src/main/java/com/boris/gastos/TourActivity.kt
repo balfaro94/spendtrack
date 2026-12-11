@@ -338,6 +338,7 @@ class TourActivity : Activity() {
             "Toca \"+ Nueva categoría\", escribe el nombre y escoge un color.",
             "Marca \"Nota obligatoria\" si quieres que siempre expliques ese gasto (ideal para \"Otros\").",
             "Toca una categoría para renombrarla o borrarla. Si la borras, eliges a cuál pasar sus gastos.",
+            "Ponle una meta mensual (lo máximo que planeas gastar) y verás una barra de avance. Te avisa cuando llegas al 80% y si te pasas.",
             "Con las flechas ↑ ↓ ordenas cómo aparecen al registrar un gasto."
         )
         val b = boton("Crear mis categorías ahora", Ui.ACENTO)
@@ -495,7 +496,9 @@ class TourActivity : Activity() {
             "Busca \"Mis Gastos\" y arrástralo a donde quieras (2×2).",
             "Muestra una fuente a la vez: tu efectivo, tu tarjeta 1, tu tarjeta 2… Cambia con las flechas ‹ ›.",
             "+ verde agrega un ingreso y − rojo agrega un gasto, sin abrir la app. Ya viene seleccionada la fuente que estás viendo.",
-            "Toca el gráfico para abrir la app completa."
+            "Toca el gráfico para abrir la app completa.",
+            "También hay un widget 4×1 \"Mis Gastos · Metas\" con el % que llevas de la meta de hasta 4 categorías.",
+            "Pagos automáticos (☰): Netflix, internet, cuotas… El día que toca te llega una notificación; toca \"Ya se pagó\" y se descuenta solo de su fuente."
         )
         parrafo("Puedes volver a ver este tour cuando quieras con el botón ? de la pantalla principal.")
     }

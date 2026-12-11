@@ -106,7 +106,9 @@ class CategoriasActivity : Activity() {
             col.orientation = LinearLayout.VERTICAL
             col.addView(texto(c.nombre, 15f, Ui.TXT, true))
             val n = Store.contarCategoria(this, c.nombre)
-            val det = (if (n == 1) "1 gasto" else "$n gastos") + if (c.notaObligatoria) " · nota obligatoria" else ""
+            val det = (if (n == 1) "1 gasto" else "$n gastos") +
+                (if (c.meta > 0) " · meta ${Fmt.money(c.meta)}/mes" else "") +
+                (if (c.notaObligatoria) " · nota obligatoria" else "")
             col.addView(texto(det, 12f, Ui.SUB))
             f.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
 
@@ -181,6 +183,21 @@ class CategoriasActivity : Activity() {
         hs.addView(fila)
         cont.addView(hs)
 
+        val lblMeta = TextView(ctx)
+        lblMeta.text = "Meta mensual: lo máximo que planeas gastar (opcional)"
+        lblMeta.setPadding(0, dp(12), 0, 0)
+        cont.addView(lblMeta)
+        val meta = EditText(ctx)
+        meta.hint = "Ej. 150"
+        meta.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        if (original != null && original.meta > 0) meta.setText(String.format(java.util.Locale.US, "%.2f", original.meta))
+        cont.addView(meta)
+
+        val chkW = CheckBox(ctx)
+        chkW.text = "Mostrar en el widget de metas (máx. 4)"
+        chkW.isChecked = original?.enWidget ?: false
+        cont.addView(chkW)
+
         val chk = CheckBox(ctx)
         chk.text = "Nota obligatoria al registrar un gasto"
         chk.isChecked = original?.notaObligatoria ?: false
@@ -204,7 +221,9 @@ class CategoriasActivity : Activity() {
                     n.isEmpty() -> nombre.error = "Escribe un nombre"
                     repetida -> nombre.error = "Ya existe una categoría con ese nombre"
                     else -> {
-                        Categorias.guardarUna(this, original?.nombre, Categoria(n, colorSel, chk.isChecked))
+                        val mt = meta.text.toString().trim()
+                        val mv = (mt.toDoubleOrNull() ?: mt.replace(",", ".").toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+                        Categorias.guardarUna(this, original?.nombre, Categoria(n, colorSel, chk.isChecked, mv, chkW.isChecked))
                         dlg.dismiss()
                         render()
                     }

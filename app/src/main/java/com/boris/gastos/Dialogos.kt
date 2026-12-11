@@ -21,6 +21,20 @@ import java.util.Locale
 
 object Dialogos {
 
+    /** Si con este gasto la categoría pasa (o se acerca) a su meta del mes, avisa. */
+    fun avisarMeta(act: Activity, m: Movimiento) {
+        val c = Categorias.buscar(act, m.categoria) ?: return
+        if (c.meta <= 0) return
+        val gastado = Store.delMes(Store.all(act), Store.monthKey(m.fecha))
+            .filter { it.tipo == "gasto" && it.categoria == c.nombre }.sumOf { it.monto }
+        val msg = when {
+            gastado > c.meta -> "⚠️ Te pasaste de tu meta en ${c.nombre}: ${Fmt.money(gastado)} de ${Fmt.money(c.meta)}"
+            gastado >= c.meta * 0.8 -> "Vas en ${Fmt.money(gastado)} de ${Fmt.money(c.meta)} en ${c.nombre}"
+            else -> return
+        }
+        android.widget.Toast.makeText(act, msg, android.widget.Toast.LENGTH_LONG).show()
+    }
+
     private fun etiqueta(ctx: Context, s: String): TextView {
         val t = TextView(ctx)
         t.text = s
@@ -196,6 +210,7 @@ object Dialogos {
                     } else {
                         if (existente != null) Store.update(act, m) else Store.add(act, m)
                         guardado = true
+                        if (esGasto) avisarMeta(act, m)
                     }
                     dlg.dismiss()
                 }
