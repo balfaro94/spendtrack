@@ -9,11 +9,13 @@ import kotlin.math.abs
 
 data class Movimiento(
     val id: Long,
-    val tipo: String,          // "gasto" o "ingreso"
+    val tipo: String,          // "gasto", "ingreso" o "pago" (pago de tarjeta)
     val monto: Double,
     val categoria: String,
     val nota: String,
-    val fecha: Long
+    val fecha: Long,
+    val fuente: String = Fuentes.EFECTIVO,  // de dónde sale (gasto/pago) o a dónde entra (ingreso); "" = externa
+    val destino: String = ""                // pago: tarjeta que recibe el pago
 )
 
 object Store {
@@ -29,7 +31,8 @@ object Store {
             out.add(
                 Movimiento(
                     o.getLong("id"), o.getString("tipo"), o.getDouble("monto"),
-                    o.optString("categoria", ""), o.optString("nota", ""), o.getLong("fecha")
+                    o.optString("categoria", ""), o.optString("nota", ""), o.getLong("fecha"),
+                    o.optString("fuente", Fuentes.EFECTIVO), o.optString("destino", "")
                 )
             )
         }
@@ -42,6 +45,7 @@ object Store {
             val o = JSONObject()
             o.put("id", m.id); o.put("tipo", m.tipo); o.put("monto", m.monto)
             o.put("categoria", m.categoria); o.put("nota", m.nota); o.put("fecha", m.fecha)
+            o.put("fuente", m.fuente); o.put("destino", m.destino)
             arr.put(o)
         }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()

@@ -33,7 +33,7 @@ class TourActivity : Activity() {
     }
 
     private var pagina = 0
-    private val total = 6
+    private val total = 7
     private lateinit var contenido: LinearLayout
     private lateinit var puntos: LinearLayout
     private lateinit var bAtras: Button
@@ -249,8 +249,9 @@ class TourActivity : Activity() {
             1 -> paginaIngresos()
             2 -> paginaGastos()
             3 -> paginaCategorias()
-            4 -> paginaGraficos()
-            5 -> paginaWidget()
+            4 -> paginaFuentes()
+            5 -> paginaGraficos()
+            6 -> paginaWidget()
         }
 
         puntos.removeAllViews()
@@ -332,7 +333,7 @@ class TourActivity : Activity() {
         t.addView(filaCategoria("Otros", Categorias.PALETA[11], "nota obligatoria"))
         agregarDemo(t)
         pasos(
-            "En la pantalla principal toca \"Categorías\" (arriba a la derecha).",
+            "En la pantalla principal toca ☰ (arriba a la derecha) → \"Categorías\".",
             "Toca \"+ Nueva categoría\", escribe el nombre y escoge un color.",
             "Marca \"Nota obligatoria\" si quieres que siempre expliques ese gasto (ideal para \"Otros\").",
             "Toca una categoría para renombrarla o borrarla. Si la borras, eliges a cuál pasar sus gastos.",
@@ -343,6 +344,58 @@ class TourActivity : Activity() {
         val lp = LinearLayout.LayoutParams(MATCH, dp(48))
         lp.topMargin = dp(14)
         contenido.addView(b, lp)
+    }
+
+    private fun barraUso(frac: Float, color: Int): LinearLayout {
+        val b = LinearLayout(this)
+        b.orientation = LinearLayout.HORIZONTAL
+        b.background = fondo(Ui.PISTA, 3)
+        val lleno = View(this)
+        lleno.background = fondo(color, 3)
+        b.addView(lleno, LinearLayout.LayoutParams(0, dp(6), frac))
+        b.addView(View(this), LinearLayout.LayoutParams(0, dp(6), 1f - frac))
+        return b
+    }
+
+    private fun filaFuenteDemo(t: LinearLayout, nombre: String, color: Int, detalle: String, disp: String, frac: Float?, detColor: Int = Ui.SUB) {
+        val f = LinearLayout(this)
+        f.orientation = LinearLayout.HORIZONTAL
+        f.gravity = Gravity.CENTER_VERTICAL
+        f.setPadding(0, dp(8), 0, dp(2))
+        val p = View(this)
+        p.background = circulo(color)
+        val lpP = LinearLayout.LayoutParams(dp(12), dp(12)); lpP.marginEnd = dp(10)
+        f.addView(p, lpP)
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.addView(texto(nombre, 14f, Ui.TXT, true))
+        col.addView(texto(detalle, 12f, detColor))
+        f.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
+        f.addView(texto(disp, 15f, Ui.VERDE, true))
+        t.addView(f)
+        if (frac != null) {
+            val lp = LinearLayout.LayoutParams(MATCH, dp(6)); lp.topMargin = dp(6); lp.bottomMargin = dp(4)
+            t.addView(barraUso(frac, color), lp)
+        }
+    }
+
+    private fun paginaFuentes() {
+        titulo("💳", "Efectivo y tarjetas")
+        parrafo("Cada gasto sale de una fuente: tu efectivo o débito, o alguna de tus tarjetas de crédito. Así sabes cuánto te queda en cada una sin perder el total.")
+        val t = tarjeta()
+        t.addView(etiquetaDemo())
+        t.addView(texto("Mis fuentes · disponible", 15f, Ui.TXT, true))
+        filaFuenteDemo(t, "Efectivo / Débito", Ui.ACENTO, "Efectivo / cuenta", "$420.00", null)
+        filaFuenteDemo(t, "Visa Oro · Banco A", Categorias.PALETA[2], "Usado $180.00 de $500.00", "$320.00", 0.36f)
+        filaFuenteDemo(t, "Mastercard · Banco B", Categorias.PALETA[6], "Saldo a favor $25.00 · tope $300.00", "$325.00", 0f, Ui.VERDE)
+        agregarDemo(t)
+        pasos(
+            "Toca ☰ → \"Fuentes y tarjetas\" y agrega tus tarjetas: nombre, banco, color y tu tope.",
+            "El tope lo decides tú, no tiene que ser el límite del banco. Úsalo para ponerte un máximo de gasto.",
+            "Al registrar un gasto, eliges con qué pagaste. El ingreso eliges a qué cuenta entra.",
+            "Con \"Pagar tarjeta\" el pago se suma al disponible al instante. Si pagas de más, verás saldo a favor.",
+            "Toca una fuente en la pantalla principal para ver solo sus gráficos y movimientos."
+        )
     }
 
     private fun paginaGraficos() {
@@ -375,7 +428,7 @@ class TourActivity : Activity() {
         w.orientation = LinearLayout.VERTICAL
         w.background = fondo(0xE6101418.toInt(), 20)
         w.setPadding(dp(10), dp(8), dp(10), dp(10))
-        val m = texto("Diciembre 2026", 11f, Ui.SUB)
+        val m = texto("Total del mes", 11f, Ui.TXT, true)
         m.gravity = Gravity.CENTER
         w.addView(m, LinearLayout.LayoutParams(MATCH, WRAP))
         val fr = FrameLayout(this)
@@ -409,6 +462,7 @@ class TourActivity : Activity() {
         pasos(
             "Mantén presionado un espacio vacío de tu pantalla de inicio y entra a \"Widgets\".",
             "Busca \"Mis Gastos\" y arrástralo a donde quieras. Puedes cambiarle el tamaño.",
+            "Desliza hacia arriba o abajo para ver el total del mes y el disponible de cada tarjeta o cuenta.",
             "+ verde agrega un ingreso y − rojo agrega un gasto, sin abrir la app.",
             "Toca el gráfico para abrir la app completa."
         )

@@ -72,6 +72,14 @@ object Draw {
         if (ingreso <= 0) Pair("—", "sin ingresos")
         else Pair("${((ingreso - gastado) / ingreso * 100).roundToInt()}%", "restante")
 
+    fun bitmapDona(valores: List<Float>, colores: List<Int>, t1: String, t2: String, size: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        donut(c, RectF(0f, 0f, size.toFloat(), size.toFloat()), valores, colores, size * 0.15f, Ui.PISTA)
+        centro(c, size / 2f, size / 2f, size.toFloat(), t1, t2)
+        return bmp
+    }
+
     fun widgetBitmap(gastado: Double, ingreso: Double, size: Int): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)

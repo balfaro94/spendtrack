@@ -19,6 +19,7 @@ import kotlin.math.roundToInt
 class MainActivity : Activity() {
 
     private var mes = Store.monthKey(System.currentTimeMillis())
+    private var filtro: String? = null   // id de fuente para filtrar gráficos y movimientos
     private lateinit var root: LinearLayout
 
     private val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
@@ -88,6 +89,79 @@ class MainActivity : Activity() {
 
     private fun peso(w: Float = 1f) = LinearLayout.LayoutParams(0, WRAP, w)
 
+    private fun menu() {
+        val ops = arrayOf("Fuentes y tarjetas", "Categorías", "Ver tour de la app")
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setItems(ops) { _, i ->
+                val c = when (i) {
+                    0 -> FuentesActivity::class.java
+                    1 -> CategoriasActivity::class.java
+                    else -> TourActivity::class.java
+                }
+                startActivity(android.content.Intent(this, c))
+            }.show()
+    }
+
+    private fun filaFuente(f: Fuente, todos: List<Movimiento>): LinearLayout {
+        val cont = LinearLayout(this)
+        cont.orientation = LinearLayout.VERTICAL
+        cont.setPadding(dp(8), dp(10), dp(8), dp(10))
+        if (filtro == f.id) {
+            val g = GradientDrawable()
+            g.setColor(Ui.PISTA)
+            g.cornerRadius = dp(10).toFloat()
+            cont.background = g
+        }
+        val fila = LinearLayout(this)
+        fila.orientation = LinearLayout.HORIZONTAL
+        fila.gravity = Gravity.CENTER_VERTICAL
+        val punto = View(this)
+        val pb = GradientDrawable()
+        pb.shape = GradientDrawable.OVAL
+        pb.setColor(f.color)
+        punto.background = pb
+        val lpP = LinearLayout.LayoutParams(dp(12), dp(12)); lpP.marginEnd = dp(10)
+        fila.addView(punto, lpP)
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.addView(texto(f.etiqueta(), 14f, Ui.TXT, true))
+        val disp = Fuentes.disponible(f, todos)
+        val detalle = if (f.esCredito) {
+            val usado = Fuentes.usado(f, todos)
+            if (usado < 0) "Saldo a favor ${Fmt.money(-usado)} · tope ${Fmt.money(f.limite)}"
+            else "Usado ${Fmt.money(usado)} de ${Fmt.money(f.limite)}"
+        } else "Efectivo / cuenta"
+        col.addView(texto(detalle, 12f, if (f.esCredito && Fuentes.usado(f, todos) < 0) Ui.VERDE else Ui.SUB))
+        fila.addView(col, peso())
+        fila.addView(texto(Fmt.money(disp), 16f, if (disp < 0) Ui.ROJO else Ui.VERDE, true))
+        cont.addView(fila)
+
+        if (f.esCredito && f.limite > 0) {
+            val usado = Fuentes.usado(f, todos).coerceAtLeast(0.0)
+            val frac = (usado / f.limite).coerceIn(0.0, 1.0).toFloat()
+            val barra = LinearLayout(this)
+            barra.orientation = LinearLayout.HORIZONTAL
+            val bg = GradientDrawable()
+            bg.setColor(Ui.PISTA)
+            bg.cornerRadius = dp(3).toFloat()
+            barra.background = bg
+            val lleno = View(this)
+            val lg = GradientDrawable()
+            lg.setColor(if (frac >= 0.9f) Ui.ROJO else f.color)
+            lg.cornerRadius = dp(3).toFloat()
+            lleno.background = lg
+            barra.addView(lleno, LinearLayout.LayoutParams(0, dp(6), frac))
+            barra.addView(View(this), LinearLayout.LayoutParams(0, dp(6), 1f - frac))
+            val lpB = LinearLayout.LayoutParams(MATCH, dp(6)); lpB.topMargin = dp(8)
+            cont.addView(barra, lpB)
+        }
+        cont.setOnClickListener {
+            filtro = if (filtro == f.id) null else f.id
+            render()
+        }
+        return cont
+    }
+
     // ---------- pantalla ----------
     private fun render() {
         root.removeAllViews()
@@ -101,10 +175,10 @@ class MainActivity : Activity() {
         cab.orientation = LinearLayout.HORIZONTAL
         cab.gravity = Gravity.CENTER_VERTICAL
         cab.addView(texto("Mis Gastos", 24f, Ui.TXT, true), peso())
-        val bCat = boton("Categorías", Ui.CARD)
-        bCat.textSize = 13f
-        bCat.setOnClickListener { startActivity(android.content.Intent(this, CategoriasActivity::class.java)) }
-        cab.addView(bCat, LinearLayout.LayoutParams(WRAP, dp(40)))
+        val bMenu = boton("☰", Ui.CARD)
+        bMenu.textSize = 18f
+        bMenu.setOnClickListener { menu() }
+        cab.addView(bMenu, LinearLayout.LayoutParams(dp(44), dp(40)))
         val bAyuda = boton("?", Ui.CARD)
         bAyuda.textSize = 16f
         bAyuda.setOnClickListener { startActivity(android.content.Intent(this, TourActivity::class.java)) }
@@ -173,10 +247,51 @@ class MainActivity : Activity() {
         bots.addView(bGas, lp2)
         root.addView(bots)
 
+        // Mis fuentes
+        val fuentes = Fuentes.lista(this)
+        if (filtro != null && fuentes.none { it.id == filtro }) filtro = null
+        val fCard = tarjeta()
+        fCard.addView(texto("Mis fuentes · disponible", 16f, Ui.TXT, true))
+        fCard.addView(texto("Toca una para filtrar los gráficos y movimientos", 12f, Ui.SUB))
+        for (f in fuentes) fCard.addView(filaFuente(f, todos))
+        val fb = LinearLayout(this)
+        fb.orientation = LinearLayout.HORIZONTAL
+        val lpFb = LinearLayout.LayoutParams(MATCH, WRAP); lpFb.topMargin = dp(10)
+        fb.layoutParams = lpFb
+        if (fuentes.any { it.esCredito }) {
+            val bPago = boton("Pagar tarjeta", 0xFF1565C0.toInt())
+            bPago.textSize = 14f
+            bPago.setOnClickListener { Dialogos.agregar(this, "pago", mes) { if (it) render() } }
+            val lpP = LinearLayout.LayoutParams(0, dp(44), 1f); lpP.marginEnd = dp(6)
+            fb.addView(bPago, lpP)
+        }
+        val bAdm = boton("+ Tarjeta / cuenta", Ui.PISTA)
+        bAdm.textSize = 14f
+        bAdm.setOnClickListener { startActivity(android.content.Intent(this, FuentesActivity::class.java)) }
+        val lpA = LinearLayout.LayoutParams(0, dp(44), 1f); lpA.marginStart = dp(6)
+        fb.addView(bAdm, lpA)
+        fCard.addView(fb)
+        root.addView(fCard)
+
+        val fSel = fuentes.firstOrNull { it.id == filtro }
+        if (fSel != null) {
+            val aviso = tarjeta()
+            aviso.orientation = LinearLayout.HORIZONTAL
+            aviso.gravity = Gravity.CENTER_VERTICAL
+            aviso.addView(texto("Viendo solo: ${fSel.etiqueta()}", 14f, fSel.color, true), peso())
+            val q = boton("Ver todo", Ui.PISTA)
+            q.textSize = 13f
+            q.setOnClickListener { filtro = null; render() }
+            aviso.addView(q, LinearLayout.LayoutParams(WRAP, dp(38)))
+            root.addView(aviso)
+        }
+        fun pasaFiltro(m: Movimiento) = filtro == null || m.fuente == filtro || m.destino == filtro
+
         // Por categoría
         val cat = tarjeta()
         cat.addView(texto("Gastos por categoría", 16f, Ui.TXT, true))
-        val gastosMes = delMes.filter { it.tipo == "gasto" }
+        val gastosMes = delMes.filter { it.tipo == "gasto" && pasaFiltro(it) }
+        val gastadoVista = gastosMes.sumOf { it.monto }
         if (gastosMes.isEmpty()) {
             cat.addView(texto("Sin gastos este mes", 13f, Ui.SUB))
         } else {
@@ -187,7 +302,7 @@ class MainActivity : Activity() {
             val dc = DonutView(this)
             dc.valores = porCat.map { it.second.toFloat() }
             dc.colores = porCat.map { Categorias.color(this, it.first) }
-            dc.centro1 = Fmt.money(gastado)
+            dc.centro1 = Fmt.money(gastadoVista)
             dc.centro2 = "gastado"
             val lpDc = LinearLayout.LayoutParams(MATCH, dp(170))
             lpDc.topMargin = dp(12); lpDc.bottomMargin = dp(8)
@@ -205,7 +320,7 @@ class MainActivity : Activity() {
                 val lpP = LinearLayout.LayoutParams(dp(12), dp(12)); lpP.marginEnd = dp(10)
                 f.addView(punto, lpP)
                 f.addView(texto(nombre, 14f), peso())
-                val pct = (monto / gastado * 100).roundToInt()
+                val pct = (monto / gastadoVista * 100).roundToInt()
                 f.addView(texto("${Fmt.money(monto)}  ·  $pct%", 13f, Ui.SUB))
                 cat.addView(f)
             }
@@ -215,7 +330,12 @@ class MainActivity : Activity() {
         // Acumulado por día del mes
         val dia = tarjeta()
         dia.addView(texto("Cómo voy gastando en el mes", 16f, Ui.TXT, true))
-        dia.addView(texto("Gasto acumulado por día · línea verde = ingresos", 12f, Ui.SUB))
+        val lineaTxt = when {
+            fSel == null -> "línea verde = ingresos del mes"
+            fSel.esCredito -> "línea verde = disponible máximo de la tarjeta"
+            else -> "línea verde = ingresos a esta cuenta"
+        }
+        dia.addView(texto("Gasto acumulado por día · $lineaTxt", 12f, Ui.SUB))
         val cal = Calendar.getInstance()
         cal.set(mes / 12, mes % 12, 1)
         val dias = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -235,7 +355,12 @@ class MainActivity : Activity() {
         val bd = BarView(this)
         bd.valores = acum
         bd.etiquetas = (1..dias).map { it.toString() }
-        if (ingreso > 0) bd.linea = ingreso.toFloat()
+        val lineaVal = when {
+            fSel == null -> ingreso
+            fSel.esCredito -> fSel.limite
+            else -> delMes.filter { it.tipo == "ingreso" && it.fuente == fSel.id }.sumOf { it.monto }
+        }
+        if (lineaVal > 0) bd.linea = lineaVal.toFloat()
         if (esActual) bd.resaltar = hoy.get(Calendar.DAY_OF_MONTH) - 1
         val lpBd = LinearLayout.LayoutParams(MATCH, dp(170)); lpBd.topMargin = dp(10)
         dia.addView(bd, lpBd)
@@ -246,7 +371,7 @@ class MainActivity : Activity() {
         seis.addView(texto("Últimos 6 meses", 16f, Ui.TXT, true))
         val claves = (mes - 5..mes).toList()
         val b6 = BarView(this)
-        b6.valores = claves.map { k -> Store.gastos(Store.delMes(todos, k)).toFloat() }
+        b6.valores = claves.map { k -> Store.gastos(Store.delMes(todos, k).filter { pasaFiltro(it) }).toFloat() }
         b6.etiquetas = claves.map { Fmt.mesCorto(it) }
         b6.resaltar = 5
         b6.mostrarValores = true
@@ -257,9 +382,10 @@ class MainActivity : Activity() {
         // Movimientos
         val mov = tarjeta()
         mov.addView(texto("Movimientos", 16f, Ui.TXT, true))
-        mov.addView(texto("Toca un gasto o ingreso para editarlo o borrarlo", 12f, Ui.SUB))
+        mov.addView(texto("Toca un movimiento para editarlo o borrarlo", 12f, Ui.SUB))
         val df = SimpleDateFormat("dd/MM", Locale.US)
-        val lista = delMes.sortedByDescending { it.fecha }
+        val lista = delMes.filter { pasaFiltro(it) }.sortedByDescending { it.fecha }
+        val variasFuentes = fuentes.size > 1
         if (lista.isEmpty()) mov.addView(texto("Nada registrado todavía", 13f, Ui.SUB))
         for (m in lista) {
             val f = LinearLayout(this)
@@ -269,18 +395,29 @@ class MainActivity : Activity() {
             val izq = LinearLayout(this)
             izq.orientation = LinearLayout.VERTICAL
             val esGasto = m.tipo == "gasto"
-            izq.addView(texto(if (esGasto) m.categoria else "Ingreso", 14f, Ui.TXT, true))
-            val sub = df.format(java.util.Date(m.fecha)) + if (m.nota.isNotEmpty()) " · ${m.nota}" else ""
+            val esPago = m.tipo == "pago"
+            val tituloMov = when {
+                esGasto -> m.categoria
+                esPago -> "Pago a ${Fuentes.nombre(this, m.destino)}"
+                else -> "Ingreso"
+            }
+            izq.addView(texto(tituloMov, 14f, Ui.TXT, true))
+            var sub = df.format(java.util.Date(m.fecha))
+            if (esPago) sub += " · desde ${Fuentes.nombre(this, m.fuente)}"
+            else if (variasFuentes) sub += " · ${Fuentes.nombre(this, m.fuente)}"
+            if (m.nota.isNotEmpty()) sub += " · ${m.nota}"
             izq.addView(texto(sub, 12f, Ui.SUB))
             f.addView(izq, peso())
-            f.addView(texto((if (esGasto) "-" else "+") + Fmt.money(m.monto), 15f, if (esGasto) Ui.ROJO else Ui.VERDE, true))
+            val signo = when { esGasto -> "-"; esPago -> "↔ "; else -> "+" }
+            val colMonto = when { esGasto -> Ui.ROJO; esPago -> 0xFF64B5F6.toInt(); else -> Ui.VERDE }
+            f.addView(texto(signo + Fmt.money(m.monto), 15f, colMonto, true))
             f.setOnClickListener {
                 Dialogos.agregar(this, m.tipo, mes, m) { if (it) render() }
             }
             f.setOnLongClickListener {
                 AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle("¿Borrar movimiento?")
-                    .setMessage((if (esGasto) m.categoria else "Ingreso") + " · " + Fmt.money(m.monto))
+                    .setMessage(tituloMov + " · " + Fmt.money(m.monto))
                     .setPositiveButton("Borrar") { _, _ -> Store.delete(this, m.id); render() }
                     .setNegativeButton("Cancelar", null)
                     .show()

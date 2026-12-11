@@ -3,6 +3,7 @@ package com.boris.gastos
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
+import android.content.Context
 import android.text.InputType
 import android.view.View
 import android.view.WindowManager
@@ -12,16 +13,38 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
 object Dialogos {
 
-    fun agregar(act: Activity, tipo: String, mesSel: Int, existente: Movimiento? = null, alTerminar: (Boolean) -> Unit) {
+    private fun etiqueta(ctx: Context, s: String): TextView {
+        val t = TextView(ctx)
+        t.text = s
+        t.textSize = 12f
+        t.setPadding(0, Ui.dp(ctx, 10), 0, 0)
+        return t
+    }
+
+    private fun spinner(ctx: Context, items: List<String>, sel: Int): Spinner {
+        val sp = Spinner(ctx)
+        sp.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, items)
+        if (sel >= 0 && sel < items.size) sp.setSelection(sel)
+        return sp
+    }
+
+    /** tipo: "gasto", "ingreso" o "pago". [tarjetaPago] preselecciona la tarjeta en un pago nuevo. */
+    fun agregar(
+        act: Activity, tipo: String, mesSel: Int, existente: Movimiento? = null,
+        tarjetaPago: String? = null, alTerminar: (Boolean) -> Unit
+    ) {
         val builder = AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert)
         val ctx = builder.context
         val esGasto = tipo == "gasto"
+        val esPago = tipo == "pago"
+        val movs = Store.all(act)
 
         val cont = LinearLayout(ctx)
         cont.orientation = LinearLayout.VERTICAL
@@ -34,25 +57,65 @@ object Dialogos {
         if (existente != null) monto.setText(String.format(Locale.US, "%.2f", existente.monto))
         cont.addView(monto)
 
+        // --- Categoría (solo gastos) ---
         val cats = Categorias.lista(act)
-        var spinner: Spinner? = null
+        var spCat: Spinner? = null
         if (esGasto) {
-            val sp = Spinner(ctx)
-            sp.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, cats.map { it.nombre })
-            if (existente != null) {
-                val idx = cats.indexOfFirst { it.nombre == existente.categoria }
-                if (idx >= 0) sp.setSelection(idx)
-            }
+            cont.addView(etiqueta(ctx, "Categoría"))
+            val idx = if (existente != null) cats.indexOfFirst { it.nombre == existente.categoria } else 0
+            val sp = spinner(ctx, cats.map { it.nombre }, idx)
             cont.addView(sp)
-            spinner = sp
+            spCat = sp
+        }
+
+        // --- Fuente ---
+        // gasto: cualquier fuente · ingreso: solo cuentas · pago: tarjeta destino + cuenta origen
+        val todas = Fuentes.lista(act)
+        val cuentas = todas.filter { !it.esCredito }
+        val tarjetas = todas.filter { it.esCredito }
+        fun conDisp(f: Fuente) = "${f.etiqueta()}  (disp. ${Fmt.money(Fuentes.disponible(f, movs))})"
+
+        var spFuente: Spinner? = null
+        var spDestino: Spinner? = null
+        var opcionesFuente: List<String> = emptyList()   // ids en el mismo orden que el spinner
+        when {
+            esGasto -> {
+                cont.addView(etiqueta(ctx, "¿Con qué pagaste?"))
+                opcionesFuente = todas.map { it.id }
+                val sel = opcionesFuente.indexOf(existente?.fuente ?: Fuentes.EFECTIVO)
+                val sp = spinner(ctx, todas.map { conDisp(it) }, if (sel >= 0) sel else 0)
+                cont.addView(sp)
+                spFuente = sp
+            }
+            esPago -> {
+                cont.addView(etiqueta(ctx, "Tarjeta que pagas"))
+                val selT = tarjetas.indexOfFirst { it.id == (existente?.destino ?: tarjetaPago ?: "") }
+                val spD = spinner(ctx, tarjetas.map { conDisp(it) }, if (selT >= 0) selT else 0)
+                cont.addView(spD)
+                spDestino = spD
+                cont.addView(etiqueta(ctx, "¿Desde dónde pagas?"))
+                opcionesFuente = cuentas.map { it.id } + ""
+                val sel = opcionesFuente.indexOf(existente?.fuente ?: Fuentes.EFECTIVO)
+                val sp = spinner(ctx, cuentas.map { conDisp(it) } + "Otra cuenta (no descontar)", if (sel >= 0) sel else 0)
+                cont.addView(sp)
+                spFuente = sp
+            }
+            else -> {
+                cont.addView(etiqueta(ctx, "¿A dónde entra?"))
+                opcionesFuente = cuentas.map { it.id }
+                val sel = opcionesFuente.indexOf(existente?.fuente ?: Fuentes.EFECTIVO)
+                val sp = spinner(ctx, cuentas.map { conDisp(it) }, if (sel >= 0) sel else 0)
+                cont.addView(sp)
+                spFuente = sp
+            }
         }
 
         val nota = EditText(ctx)
-        nota.hint = if (esGasto) "Nota (opcional)" else "Descripción (ej. Quincena)"
+        nota.hint = if (esGasto || esPago) "Nota (opcional)" else "Descripción (ej. Quincena)"
         nota.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         if (existente != null) nota.setText(existente.nota)
         cont.addView(nota)
-        spinner?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+        spCat?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
                 nota.hint = if (cats[pos].notaObligatoria) "Nota (obligatoria)" else "Nota (opcional)"
             }
@@ -79,6 +142,7 @@ object Dialogos {
         builder
             .setTitle(
                 when {
+                    esPago -> if (existente != null) "Editar pago de tarjeta" else "Pago de tarjeta"
                     existente != null -> if (esGasto) "Editar gasto" else "Editar ingreso"
                     esGasto -> "Nuevo gasto"
                     else -> "Agregar ingreso"
@@ -95,21 +159,25 @@ object Dialogos {
         }
         val dlg = builder.create()
 
+        val fuenteSpinner = spFuente
+        val destinoSpinner = spDestino
+        val opciones = opcionesFuente
         dlg.setOnShowListener {
             dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val txt = monto.text.toString().trim()
                 val v = txt.toDoubleOrNull() ?: txt.replace(",", ".").toDoubleOrNull()
-                val cat = spinner?.selectedItem?.toString() ?: ""
+                val cat = spCat?.selectedItem?.toString() ?: ""
+                val fuenteId = if (fuenteSpinner != null) opciones.getOrNull(fuenteSpinner.selectedItemPosition) ?: Fuentes.EFECTIVO else Fuentes.EFECTIVO
+                val destinoId = if (esPago && destinoSpinner != null) tarjetas.getOrNull(destinoSpinner.selectedItemPosition)?.id ?: "" else ""
                 if (v == null || v <= 0.0) {
                     monto.error = "Monto inválido"
-                } else if (cats.firstOrNull { it.nombre == cat }?.notaObligatoria == true && nota.text.toString().isBlank()) {
+                } else if (esGasto && cats.firstOrNull { it.nombre == cat }?.notaObligatoria == true && nota.text.toString().isBlank()) {
                     nota.error = "Escribe en qué fue el gasto"
                     nota.requestFocus()
                 } else {
                     val m = Movimiento(
-                        existente?.id ?: System.currentTimeMillis(), tipo, v,
-                        spinner?.selectedItem?.toString() ?: "",
-                        nota.text.toString().trim(), cal.timeInMillis
+                        existente?.id ?: System.currentTimeMillis(), tipo, v, cat,
+                        nota.text.toString().trim(), cal.timeInMillis, fuenteId, destinoId
                     )
                     if (existente != null) Store.update(act, m) else Store.add(act, m)
                     guardado = true
