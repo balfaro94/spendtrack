@@ -208,15 +208,12 @@ class MainActivity : Activity() {
         cab.orientation = LinearLayout.HORIZONTAL
         cab.gravity = Gravity.CENTER_VERTICAL
         cab.addView(texto("Mis Gastos", 24f, Ui.TXT, true), peso())
-        val bMenu = boton("☰", Ui.CARD)
-        bMenu.textSize = 18f
-        bMenu.setOnClickListener { menu() }
-        cab.addView(bMenu, LinearLayout.LayoutParams(dp(44), dp(40)))
-        val bAyuda = boton("?", Ui.CARD)
-        bAyuda.textSize = 16f
-        bAyuda.setOnClickListener { startActivity(android.content.Intent(this, TourActivity::class.java)) }
-        val lpAy = LinearLayout.LayoutParams(dp(40), dp(40)); lpAy.marginStart = dp(8)
-        cab.addView(bAyuda, lpAy)
+        val bConf = boton("⚙", Ui.CARD)
+        bConf.textSize = 22f
+        bConf.setPadding(0, 0, 0, 0)
+        bConf.minWidth = 0; bConf.minimumWidth = 0; bConf.minHeight = 0; bConf.minimumHeight = 0
+        bConf.setOnClickListener { startActivity(android.content.Intent(this, ConfigActivity::class.java)) }
+        cab.addView(bConf, LinearLayout.LayoutParams(dp(48), dp(48)))
         root.addView(cab)
 
         // Selector de mes

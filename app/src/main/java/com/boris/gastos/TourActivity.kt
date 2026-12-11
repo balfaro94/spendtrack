@@ -335,7 +335,7 @@ class TourActivity : Activity() {
         t.addView(filaCategoria("Otros", Categorias.PALETA[11], "nota obligatoria"))
         agregarDemo(t)
         pasos(
-            "En la pantalla principal toca ☰ (arriba a la derecha) → \"Categorías\".",
+            "En la pantalla principal toca ⚙ (arriba a la derecha) → \"Categorías\".",
             "Toca \"+ Nueva categoría\", escribe el nombre y escoge un color.",
             "Marca \"Nota obligatoria\" si quieres que siempre expliques ese gasto (ideal para \"Otros\").",
             "Toca una categoría para renombrarla o borrarla. Si la borras, eliges a cuál pasar sus gastos.",
@@ -393,7 +393,7 @@ class TourActivity : Activity() {
         filaFuenteDemo(t, "Mastercard · Banco B", Categorias.PALETA[6], "Saldo a favor $25.00 · tope $300.00", "$325.00", 0f, Ui.VERDE)
         agregarDemo(t)
         pasos(
-            "Toca ☰ → \"Fuentes y tarjetas\" y agrega tus tarjetas: nombre, banco, color, tu tope y apodos para la voz (ej. \"la negra\").",
+            "Toca ⚙ → \"Fuentes y tarjetas\" y agrega tus tarjetas: nombre, banco, color, tu tope y apodos para la voz (ej. \"la negra\").",
             "El tope lo decides tú, no tiene que ser el límite del banco. Úsalo para ponerte un máximo de gasto.",
             "Al registrar un gasto, eliges con qué pagaste. El ingreso eliges a qué cuenta entra.",
             "Con \"Pagar tarjeta\" el pago se suma al disponible al instante. Si pagas de más, verás saldo a favor.",
@@ -499,8 +499,8 @@ class TourActivity : Activity() {
             "+ verde agrega un ingreso y − rojo agrega un gasto, sin abrir la app. Ya viene seleccionada la fuente que estás viendo.",
             "Toca el gráfico para abrir la app completa.",
             "También hay un widget 4×1 \"Mis Gastos · Metas\" con el % que llevas de la meta de hasta 4 categorías.",
-            "Pagos automáticos (☰): Netflix, internet, cuotas… El día que toca te llega una notificación; toca \"Ya se pagó\" y se descuenta solo de su fuente."
+            "Pagos automáticos (en ⚙): Netflix, internet, cuotas… El día que toca te llega una notificación; toca \"Ya se pagó\" y se descuenta solo de su fuente."
         )
-        parrafo("Puedes volver a ver este tour cuando quieras con el botón ? de la pantalla principal.")
+        parrafo("Puedes volver a ver este tour cuando quieras en ⚙ Configuración → Ver el tutorial.")
     }
 }
