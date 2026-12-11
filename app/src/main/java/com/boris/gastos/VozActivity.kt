@@ -221,14 +221,20 @@ class VozActivity : Activity() {
         burbuja(texto, true)
         val fs = fuentes()
         val cats = Categorias.lista(this)
+
+        // "nada", "adiós", "olvídalo", "cancela"… funciona en cualquier momento
+        val salir = Interprete.esSalida(texto) && Interprete.monto(texto) == null
+        val notaOpcional = esperando == "nota" && b.cat?.notaObligatoria != true
+        if (salir && !notaOpcional) {
+            if (esperando == null || esperando == "mas") { despedirse(); return }
+            b = Borrador()
+            pregunta("mas", "Ok, lo olvido y no guardo nada. ¿Quieres registrar otra cosa?")
+            return
+        }
         when (esperando) {
             null, "mas" -> {
                 if (esperando == "mas" && Interprete.esNo(texto) && Interprete.monto(texto) == null) {
-                    escucharDespues = false
-                    decir("¡Listo! Hasta luego.", preguntar = false)
-                    esperando = null
-                    chat.postDelayed({ finish() }, 1500)
-                    return
+                    despedirse(); return
                 }
                 b = Borrador()
                 llenarDesde(texto, fs, cats)
@@ -250,22 +256,28 @@ class VozActivity : Activity() {
             "nota" -> {
                 b.preguntoNota = true
                 val req = b.cat?.notaObligatoria == true
-                b.nota = if (!req && Interprete.esNo(texto)) "" else texto.trim().replaceFirstChar { it.uppercase() }
+                val sinNota = Interprete.esNo(texto) || Interprete.esSalida(texto) || Interprete.norm(texto).contains("sin nota")
+                val v = Interprete.valorDespues(texto).ifEmpty { texto.trim() }
+                b.nota = if (!req && sinNota) "" else v.replaceFirstChar { it.uppercase() }
             }
             "quien" -> {
                 b.deudor = Interprete.deudor(texto, Deudas.lista(this).filter { it.pendiente > 0.005 })
                 if (b.deudor == null) b.nota = texto.trim().replaceFirstChar { it.uppercase() }
                 if (b.monto == null) b.monto = Interprete.monto(texto)?.first
             }
-            "confirmar" -> {
+            "confirmar", "corregir" -> {
+                if (esperando == "confirmar" && Interprete.esSi(texto)) { guardar(); return }
+                // "no, la nota está mal" → pregunta solo ese dato; "no" solo → pregunta qué cambiar;
+                // cualquier otra cosa → la toma como corrección
+                val campo = Interprete.campoMencionado(texto)
+                val valor = Interprete.valorDespues(texto)
                 when {
-                    Interprete.esSi(texto) -> { guardar(); return }
-                    Interprete.esNo(texto) -> {
-                        esperando = null
-                        decir("Ok, no lo guardé. ¿Qué quieres registrar?", preguntar = true)
+                    campo != null && valor.isEmpty() -> { preguntarCampo(campo); return }
+                    Interprete.esNo(texto) && campo == null && Interprete.norm(texto).split(" ").size <= 3 -> {
+                        pregunta("corregir", "¿Qué cambio: el monto, la categoría, con qué pagaste o la nota? Si prefieres, di cancelar.")
                         return
                     }
-                    else -> { decir("¿Lo guardo? Dime sí o no.", preguntar = true); return }
+                    else -> corregir(texto, campo, valor, fs, cats)
                 }
             }
         }
@@ -340,6 +352,45 @@ class VozActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun despedirse() {
+        escucharDespues = false
+        esperando = null
+        b = Borrador()
+        decir("¡Listo! Hasta luego.", preguntar = false)
+        chat.postDelayed({ finish() }, 1500)
+    }
+
+    private fun preguntarCampo(campo: String) {
+        val cats = Categorias.lista(this)
+        when (campo) {
+            "nota" -> pregunta("nota", "¿Cuál es la nota correcta?")
+            "monto" -> pregunta("monto", "¿Cuál es el monto correcto?")
+            "categoria" -> pregunta("categoria", "¿En qué categoría va? ${cats.joinToString(", ") { it.nombre }}.")
+            else -> if (b.tipo == "pago") pregunta("destino", "¿A qué tarjeta? ${listaFuentes(true, false)}.")
+            else pregunta("fuente", "¿Con qué fue? ${listaFuentes(if (b.tipo == "gasto") null else false, b.tipo != "gasto")}.")
+        }
+    }
+
+    /** Aplica lo que el usuario corrigió y vuelve a confirmar. */
+    private fun corregir(texto: String, campo: String?, valor: String, fs: List<Fuente>, cats: List<Categoria>) {
+        val fuente = valor.ifEmpty { texto }
+        var algo = false
+        if (campo == "nota") { b.nota = valor.ifEmpty { texto.trim() }.replaceFirstChar { it.uppercase() }; algo = true }
+        else {
+            Interprete.monto(fuente)?.let { b.monto = it.first; algo = true }
+            if (b.tipo == "pago") Interprete.fuente(fuente, fs, soloCredito = true)?.let { b.destino = it.first; algo = true }
+            else Interprete.fuente(fuente, fs, soloCuentas = b.tipo != "gasto")?.let { b.fuente = it.first; algo = true }
+            if (b.tipo == "gasto") Interprete.categoria(fuente, cats)?.let { if (campo == "categoria" || it != b.cat) { b.cat = it; algo = true } }
+        }
+        // Si no reconoció nada, lo que dijo es la nota nueva (ej. "dinero que le llevé")
+        if (!algo) {
+            val limpio = texto.trim().removePrefix("no,").removePrefix("No,").removePrefix("no ").removePrefix("No ").trim()
+            b.nota = limpio.replaceFirstChar { it.uppercase() }
+        }
+        b.preguntoNota = true
+        siguiente()
     }
 
     private fun pregunta(campo: String, s: String) {

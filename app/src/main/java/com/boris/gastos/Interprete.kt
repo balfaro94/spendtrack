@@ -14,10 +14,35 @@ object Interprete {
 
     // ---------- respuestas sí / no ----------
     private val SI = listOf("si", "dale", "ok", "okay", "claro", "correcto", "guardalo", "guarda", "simon", "va", "listo", "exacto", "afirmativo", "por favor", "esta bien", "de una")
-    private val NO = listOf("no", "nada", "cancela", "cancelar", "ninguno", "ninguna", "eso es todo", "nop", "negativo", "ya no", "es todo")
+    private val NO = listOf("no", "nop", "negativo", "nel", "todavia no", "aun no")
+    private val SALIDA = listOf(
+        "nada", "nada mas", "adios", "chao", "chau", "bye", "salir", "cerrar", "cierra", "olvidalo", "olvidala",
+        "olvida", "olvidate", "cancela", "cancelar", "cancelalo", "ya no", "dejalo", "dejalo asi", "eso es todo",
+        "es todo", "no gracias", "ninguno", "ninguna", "hasta luego", "termina", "terminar", "basta"
+    )
 
-    fun esSi(texto: String): Boolean { val t = norm(texto); return SI.any { contiene(t, it) } && !esNo(texto) }
+    fun esSi(texto: String): Boolean { val t = norm(texto); return SI.any { contiene(t, it) } && !esNo(texto) && !esSalida(texto) }
     fun esNo(texto: String): Boolean { val t = norm(texto); return NO.any { contiene(t, it) } }
+    /** "nada", "adiós", "olvídalo", "cancela"… = quiere salir o cancelar lo que estaba haciendo. */
+    fun esSalida(texto: String): Boolean { val t = norm(texto); return SALIDA.any { contiene(t, it) } }
+
+    /** Si la respuesta menciona qué quiere cambiar: "nota", "monto", "categoria", "fuente". */
+    fun campoMencionado(texto: String): String? {
+        val t = norm(texto)
+        return when {
+            listOf("concepto", "nota", "descripcion", "comentario", "detalle").any { contiene(t, it) } -> "nota"
+            listOf("monto", "cantidad", "cuanto", "precio", "valor").any { contiene(t, it) } -> "monto"
+            listOf("categoria").any { contiene(t, it) } -> "categoria"
+            listOf("tarjeta", "fuente", "efectivo", "pague con", "cuenta").any { contiene(t, it) } -> "fuente"
+            else -> null
+        }
+    }
+
+    /** Lo que viene después de "es" / "era" / ":" en "la nota es préstamo a Juan". */
+    fun valorDespues(texto: String): String {
+        val m = Regex("(?i)\\b(?:es|era|seria|sería|pon|ponle|cambia(?:lo)? a|:)\\s+(.+)$").find(texto.trim())
+        return (m?.groupValues?.get(1) ?: "").trim().trimEnd('.')
+    }
 
     // ---------- montos ----------
     private val UNIDADES = mapOf(
