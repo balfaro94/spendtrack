@@ -33,7 +33,7 @@ class TourActivity : Activity() {
     }
 
     private var pagina = 0
-    private val total = 7
+    private val total = 8
     private lateinit var contenido: LinearLayout
     private lateinit var puntos: LinearLayout
     private lateinit var bAtras: Button
@@ -250,8 +250,9 @@ class TourActivity : Activity() {
             2 -> paginaGastos()
             3 -> paginaCategorias()
             4 -> paginaFuentes()
-            5 -> paginaGraficos()
-            6 -> paginaWidget()
+            5 -> paginaDeben()
+            6 -> paginaGraficos()
+            7 -> paginaWidget()
         }
 
         puntos.removeAllViews()
@@ -395,6 +396,27 @@ class TourActivity : Activity() {
             "Al registrar un gasto, eliges con qué pagaste. El ingreso eliges a qué cuenta entra.",
             "Con \"Pagar tarjeta\" el pago se suma al disponible al instante. Si pagas de más, verás saldo a favor.",
             "Toca una fuente en la pantalla principal para ver solo sus gráficos y movimientos."
+        )
+    }
+
+    private fun paginaDeben() {
+        titulo("🤝", "Cuentas divididas y quién te debe")
+        val t = tarjeta()
+        t.addView(etiquetaDemo())
+        t.addView(texto("Cena con amigos · $100.00 · Visa", 14f, Ui.TXT, true))
+        t.addView(texto("Partes iguales entre 4 (tú incluido)", 12f, Ui.SUB))
+        filaFuenteDemo(t, "Tú (tu gasto)", Categorias.PALETA[0], "Comida", "$25.00", null)
+        filaFuenteDemo(t, "Ana", 0xFFFFA726.toInt(), "Te debe", "$25.00", null)
+        filaFuenteDemo(t, "Luis", 0xFFFFA726.toInt(), "Abonó $10 · te debe", "$15.00", null)
+        filaFuenteDemo(t, "Sofi", 0xFFFFA726.toInt(), "Pagado ✓ (archivado)", "$0.00", null, Ui.VERDE)
+        agregarDemo(t)
+        pasos(
+            "Al registrar un gasto, marca \"Dividir cuenta con otros\".",
+            "Elige partes iguales (entre cuántos y si te incluyes) o montos por persona. Si la suma no cuadra con el total, te avisa.",
+            "Tu parte queda como tu gasto; lo de los demás pasa solo a \"Me deben\".",
+            "También puedes anotar deudas a mano (ej. algo que vendiste): no cuentan como gasto.",
+            "Toca \"Abonar\" cuando te paguen: entra como ingreso a tu efectivo. Al completar, márcalo con el check y se va al final.",
+            "Con \"Compartir\" mandas por WhatsApp el detalle con el total en negritas."
         )
     }
 

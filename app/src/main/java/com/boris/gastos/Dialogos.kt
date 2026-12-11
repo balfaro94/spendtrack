@@ -10,6 +10,7 @@ import android.view.WindowManager
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
@@ -138,6 +139,17 @@ object Dialogos {
         }
         cont.addView(fechaBtn)
 
+        // Dividir cuenta (solo al crear un gasto)
+        var chkDividir: CheckBox? = null
+        if (esGasto && existente == null) {
+            val chk = CheckBox(ctx)
+            chk.text = "Dividir cuenta con otros"
+            cont.addView(chk)
+            chkDividir = chk
+        }
+        val dividirChk = chkDividir
+        var paraDividir: Movimiento? = null
+
         var guardado = false
         builder
             .setTitle(
@@ -179,14 +191,21 @@ object Dialogos {
                         existente?.id ?: System.currentTimeMillis(), tipo, v, cat,
                         nota.text.toString().trim(), cal.timeInMillis, fuenteId, destinoId
                     )
-                    if (existente != null) Store.update(act, m) else Store.add(act, m)
-                    guardado = true
+                    if (dividirChk != null && dividirChk.isChecked) {
+                        paraDividir = m
+                    } else {
+                        if (existente != null) Store.update(act, m) else Store.add(act, m)
+                        guardado = true
+                    }
                     dlg.dismiss()
                 }
             }
             monto.requestFocus()
         }
-        dlg.setOnDismissListener { alTerminar(guardado) }
+        dlg.setOnDismissListener {
+            val m = paraDividir
+            if (m != null) Division.iniciar(act, m, alTerminar) else alTerminar(guardado)
+        }
         dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         dlg.show()
     }

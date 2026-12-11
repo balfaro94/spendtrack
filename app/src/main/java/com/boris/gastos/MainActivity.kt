@@ -19,6 +19,8 @@ import kotlin.math.roundToInt
 class MainActivity : Activity() {
 
     private var mes = Store.monthKey(System.currentTimeMillis())
+    private val NARANJA = 0xFFFFA726.toInt()
+    private val POR_COBRAR = "Pagado por otros 🤝"
     private var filtro: String? = null   // id de fuente para filtrar gráficos y movimientos
     private lateinit var root: LinearLayout
 
@@ -90,16 +92,36 @@ class MainActivity : Activity() {
     private fun peso(w: Float = 1f) = LinearLayout.LayoutParams(0, WRAP, w)
 
     private fun menu() {
-        val ops = arrayOf("Fuentes y tarjetas", "Categorías", "Ver tour de la app")
+        val ops = arrayOf("Me deben", "Fuentes y tarjetas", "Categorías", "Ver tour de la app")
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setItems(ops) { _, i ->
                 val c = when (i) {
-                    0 -> FuentesActivity::class.java
-                    1 -> CategoriasActivity::class.java
+                    0 -> DeudoresActivity::class.java
+                    1 -> FuentesActivity::class.java
+                    2 -> CategoriasActivity::class.java
                     else -> TourActivity::class.java
                 }
                 startActivity(android.content.Intent(this, c))
             }.show()
+    }
+
+    private fun verPrestamo(m: Movimiento) {
+        val personas = Deudas.personasDeMovimiento(this, m.id)
+        val detalle = if (personas.isEmpty()) "Ya no hay personas ligadas."
+        else personas.joinToString("\n") { "• ${it.first}: ${Fmt.money(it.second)}" }
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Pagaste ${Fmt.money(m.monto)} por otros")
+            .setMessage("${m.nota}\nCon: ${Fuentes.nombre(this, m.fuente)}\n\n$detalle\n\nPara cambiar montos o registrar abonos, ve a \"Me deben\".")
+            .setPositiveButton("Ir a Me deben") { _, _ ->
+                startActivity(android.content.Intent(this, DeudoresActivity::class.java))
+            }
+            .setNeutralButton("Borrar") { _, _ ->
+                Store.delete(this, m.id)
+                Deudas.quitarCargosDeMovimiento(this, m.id)
+                render()
+            }
+            .setNegativeButton("Cerrar", null)
+            .show()
     }
 
     private fun filaFuente(f: Fuente, todos: List<Movimiento>): LinearLayout {
@@ -273,6 +295,22 @@ class MainActivity : Activity() {
         fCard.addView(fb)
         root.addView(fCard)
 
+        // Me deben
+        val deben = tarjeta()
+        deben.orientation = LinearLayout.HORIZONTAL
+        deben.gravity = Gravity.CENTER_VERTICAL
+        val colD = LinearLayout(this)
+        colD.orientation = LinearLayout.VERTICAL
+        colD.addView(texto("Me deben 🤝", 16f, Ui.TXT, true))
+        val nDeben = Deudas.lista(this).count { !it.archivado && it.pendiente > 0.005 }
+        colD.addView(texto(
+            if (nDeben == 0) "Nadie te debe · toca para anotar" else if (nDeben == 1) "1 persona · toca para ver" else "$nDeben personas · toca para ver",
+            12f, Ui.SUB))
+        deben.addView(colD, peso())
+        deben.addView(texto(Fmt.money(Deudas.totalPendiente(this)), 18f, NARANJA, true))
+        deben.setOnClickListener { startActivity(android.content.Intent(this, DeudoresActivity::class.java)) }
+        root.addView(deben)
+
         val fSel = fuentes.firstOrNull { it.id == filtro }
         if (fSel != null) {
             val aviso = tarjeta()
@@ -290,18 +328,18 @@ class MainActivity : Activity() {
         // Por categoría
         val cat = tarjeta()
         cat.addView(texto("Gastos por categoría", 16f, Ui.TXT, true))
-        val gastosMes = delMes.filter { it.tipo == "gasto" && pasaFiltro(it) }
+        val gastosMes = delMes.filter { Store.esSalida(it) && pasaFiltro(it) }
         val gastadoVista = gastosMes.sumOf { it.monto }
         if (gastosMes.isEmpty()) {
             cat.addView(texto("Sin gastos este mes", 13f, Ui.SUB))
         } else {
-            val porCat = gastosMes.groupBy { it.categoria }
+            val porCat = gastosMes.groupBy { if (it.tipo == "prestamo") POR_COBRAR else it.categoria }
                 .map { (n, l) -> Pair(n, l.sumOf { it.monto }) }
                 .filter { it.second > 0 }
                 .sortedByDescending { it.second }
             val dc = DonutView(this)
             dc.valores = porCat.map { it.second.toFloat() }
-            dc.colores = porCat.map { Categorias.color(this, it.first) }
+            dc.colores = porCat.map { if (it.first == POR_COBRAR) NARANJA else Categorias.color(this, it.first) }
             dc.centro1 = Fmt.money(gastadoVista)
             dc.centro2 = "gastado"
             val lpDc = LinearLayout.LayoutParams(MATCH, dp(170))
@@ -315,7 +353,7 @@ class MainActivity : Activity() {
                 val punto = View(this)
                 val pb = GradientDrawable()
                 pb.shape = GradientDrawable.OVAL
-                pb.setColor(Categorias.color(this, nombre))
+                pb.setColor(if (nombre == POR_COBRAR) NARANJA else Categorias.color(this, nombre))
                 punto.background = pb
                 val lpP = LinearLayout.LayoutParams(dp(12), dp(12)); lpP.marginEnd = dp(10)
                 f.addView(punto, lpP)
@@ -396,8 +434,10 @@ class MainActivity : Activity() {
             izq.orientation = LinearLayout.VERTICAL
             val esGasto = m.tipo == "gasto"
             val esPago = m.tipo == "pago"
+            val esPrestamo = m.tipo == "prestamo"
             val tituloMov = when {
                 esGasto -> m.categoria
+                esPrestamo -> "Cuenta dividida · ${m.categoria}"
                 esPago -> "Pago a ${Fuentes.nombre(this, m.destino)}"
                 else -> "Ingreso"
             }
@@ -408,17 +448,22 @@ class MainActivity : Activity() {
             if (m.nota.isNotEmpty()) sub += " · ${m.nota}"
             izq.addView(texto(sub, 12f, Ui.SUB))
             f.addView(izq, peso())
-            val signo = when { esGasto -> "-"; esPago -> "↔ "; else -> "+" }
-            val colMonto = when { esGasto -> Ui.ROJO; esPago -> 0xFF64B5F6.toInt(); else -> Ui.VERDE }
+            val signo = when { esGasto || esPrestamo -> "-"; esPago -> "↔ "; else -> "+" }
+            val colMonto = when { esGasto -> Ui.ROJO; esPrestamo -> NARANJA; esPago -> 0xFF64B5F6.toInt(); else -> Ui.VERDE }
             f.addView(texto(signo + Fmt.money(m.monto), 15f, colMonto, true))
             f.setOnClickListener {
-                Dialogos.agregar(this, m.tipo, mes, m) { if (it) render() }
+                if (esPrestamo) verPrestamo(m)
+                else Dialogos.agregar(this, m.tipo, mes, m) { if (it) render() }
             }
             f.setOnLongClickListener {
                 AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                     .setTitle("¿Borrar movimiento?")
                     .setMessage(tituloMov + " · " + Fmt.money(m.monto))
-                    .setPositiveButton("Borrar") { _, _ -> Store.delete(this, m.id); render() }
+                    .setPositiveButton("Borrar") { _, _ ->
+                        Store.delete(this, m.id)
+                        if (esPrestamo) Deudas.quitarCargosDeMovimiento(this, m.id)
+                        render()
+                    }
                     .setNegativeButton("Cancelar", null)
                     .show()
                 true

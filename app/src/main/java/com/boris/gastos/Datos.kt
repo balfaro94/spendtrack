@@ -9,7 +9,7 @@ import kotlin.math.abs
 
 data class Movimiento(
     val id: Long,
-    val tipo: String,          // "gasto", "ingreso" o "pago" (pago de tarjeta)
+    val tipo: String,          // "gasto", "ingreso", "pago" (pago de tarjeta) o "prestamo" (cuenta dividida, me deben)
     val monto: Double,
     val categoria: String,
     val nota: String,
@@ -82,7 +82,9 @@ object Store {
     fun delMes(list: List<Movimiento>, key: Int) = list.filter { monthKey(it.fecha) == key }
 
     fun ingresos(list: List<Movimiento>) = list.filter { it.tipo == "ingreso" }.sumOf { it.monto }
-    fun gastos(list: List<Movimiento>) = list.filter { it.tipo == "gasto" }.sumOf { it.monto }
+    /** "prestamo" = lo que pagué por otros en una cuenta dividida: sale de mi dinero, así que cuenta como gastado. */
+    fun esSalida(m: Movimiento) = m.tipo == "gasto" || m.tipo == "prestamo"
+    fun gastos(list: List<Movimiento>) = list.filter { esSalida(it) }.sumOf { it.monto }
 }
 
 object Fmt {

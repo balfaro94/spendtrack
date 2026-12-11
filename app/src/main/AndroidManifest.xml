@@ -35,6 +35,10 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
+            android:name=".DeudoresActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".FuentesActivity"
             android:exported="false" />
 
