@@ -70,7 +70,7 @@ class VozActivity : Activity() {
         atras.textSize = 20f
         atras.setOnClickListener { finish() }
         cab.addView(atras)
-        cab.addView(texto("Asistente 🎤", 20f, Ui.TXT, true), LinearLayout.LayoutParams(0, WRAP, 1f))
+        cab.addView(texto("Asistente de voz", 20f, Ui.TXT, true), LinearLayout.LayoutParams(0, WRAP, 1f))
         val abrir = texto("Abrir app", 13f, Ui.SUB)
         abrir.setPadding(dp(8), dp(6), dp(8), dp(6))
         abrir.setOnClickListener {
@@ -101,8 +101,12 @@ class VozActivity : Activity() {
         val enviar = boton("➤", Ui.PISTA)
         enviar.setOnClickListener { enviarTexto() }
         fila.addView(enviar, LinearLayout.LayoutParams(dp(48), dp(48)))
-        val mic = boton("🎤", Ui.ACENTO)
-        mic.textSize = 20f
+        val mic = android.widget.ImageView(this)
+        mic.setImageResource(R.drawable.ic_mic)
+        mic.setPadding(dp(16), dp(16), dp(16), dp(16))
+        val gm = GradientDrawable(); gm.shape = GradientDrawable.OVAL; gm.setColor(Ui.ACENTO)
+        mic.background = gm
+        mic.contentDescription = "Hablar"
         mic.setOnClickListener { escucharDespues = true; escuchar() }
         val lpM = LinearLayout.LayoutParams(dp(60), dp(60)); lpM.marginStart = dp(8)
         fila.addView(mic, lpM)
