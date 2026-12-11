@@ -38,7 +38,7 @@ object Dialogos {
     /** tipo: "gasto", "ingreso" o "pago". [tarjetaPago] preselecciona la tarjeta en un pago nuevo. */
     fun agregar(
         act: Activity, tipo: String, mesSel: Int, existente: Movimiento? = null,
-        tarjetaPago: String? = null, alTerminar: (Boolean) -> Unit
+        tarjetaPago: String? = null, fuentePre: String? = null, alTerminar: (Boolean) -> Unit
     ) {
         val builder = AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert)
         val ctx = builder.context
@@ -82,7 +82,7 @@ object Dialogos {
             esGasto -> {
                 cont.addView(etiqueta(ctx, "¿Con qué pagaste?"))
                 opcionesFuente = todas.map { it.id }
-                val sel = opcionesFuente.indexOf(existente?.fuente ?: Fuentes.EFECTIVO)
+                val sel = opcionesFuente.indexOf(existente?.fuente ?: fuentePre ?: Fuentes.EFECTIVO)
                 val sp = spinner(ctx, todas.map { conDisp(it) }, if (sel >= 0) sel else 0)
                 cont.addView(sp)
                 spFuente = sp
@@ -95,7 +95,7 @@ object Dialogos {
                 spDestino = spD
                 cont.addView(etiqueta(ctx, "¿Desde dónde pagas?"))
                 opcionesFuente = cuentas.map { it.id } + ""
-                val sel = opcionesFuente.indexOf(existente?.fuente ?: Fuentes.EFECTIVO)
+                val sel = opcionesFuente.indexOf(existente?.fuente ?: fuentePre ?: Fuentes.EFECTIVO)
                 val sp = spinner(ctx, cuentas.map { conDisp(it) } + "Otra cuenta (no descontar)", if (sel >= 0) sel else 0)
                 cont.addView(sp)
                 spFuente = sp
@@ -103,7 +103,7 @@ object Dialogos {
             else -> {
                 cont.addView(etiqueta(ctx, "¿A dónde entra?"))
                 opcionesFuente = cuentas.map { it.id }
-                val sel = opcionesFuente.indexOf(existente?.fuente ?: Fuentes.EFECTIVO)
+                val sel = opcionesFuente.indexOf(existente?.fuente ?: fuentePre ?: Fuentes.EFECTIVO)
                 val sp = spinner(ctx, cuentas.map { conDisp(it) }, if (sel >= 0) sel else 0)
                 cont.addView(sp)
                 spFuente = sp

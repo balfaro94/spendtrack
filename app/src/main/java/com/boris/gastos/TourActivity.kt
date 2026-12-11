@@ -428,12 +428,24 @@ class TourActivity : Activity() {
         w.orientation = LinearLayout.VERTICAL
         w.background = fondo(0xE6101418.toInt(), 20)
         w.setPadding(dp(10), dp(8), dp(10), dp(10))
-        val m = texto("Total del mes", 11f, Ui.TXT, true)
+        val cab = LinearLayout(this)
+        cab.orientation = LinearLayout.HORIZONTAL
+        cab.gravity = Gravity.CENTER_VERTICAL
+        cab.addView(texto("‹", 20f, Ui.TXT, true))
+        val tit = LinearLayout(this)
+        tit.orientation = LinearLayout.VERTICAL
+        val m = texto("Visa Oro · Banco A", 11f, Categorias.PALETA[2], true)
         m.gravity = Gravity.CENTER
-        w.addView(m, LinearLayout.LayoutParams(MATCH, WRAP))
+        tit.addView(m, LinearLayout.LayoutParams(MATCH, WRAP))
+        val pts = texto("○ ● ○", 7f, Ui.SUB)
+        pts.gravity = Gravity.CENTER
+        tit.addView(pts, LinearLayout.LayoutParams(MATCH, WRAP))
+        cab.addView(tit, LinearLayout.LayoutParams(0, WRAP, 1f))
+        cab.addView(texto("›", 20f, Ui.TXT, true))
+        w.addView(cab, LinearLayout.LayoutParams(MATCH, WRAP))
         val fr = FrameLayout(this)
         val img = ImageView(this)
-        img.setImageBitmap(Draw.widgetBitmap(350.0, 1000.0, 300))
+        img.setImageBitmap(Draw.bitmapDona(listOf(180f, 320f), listOf(Ui.ROJO, Categorias.PALETA[2]), "$320.00", "disponible", 300))
         img.scaleType = ImageView.ScaleType.FIT_CENTER
         fr.addView(img, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(120)))
         for ((txt, col, grav) in listOf(
@@ -448,12 +460,9 @@ class TourActivity : Activity() {
             fr.addView(b, lp)
         }
         w.addView(fr)
-        val r = texto("Restante $650.00", 11f, Ui.VERDE, true)
+        val r = texto("Usado $180.00 de $500.00", 10f, Ui.SUB)
         r.gravity = Gravity.CENTER
         w.addView(r, LinearLayout.LayoutParams(MATCH, WRAP))
-        val g = texto("Gastado $350.00", 11f, Ui.ROJO)
-        g.gravity = Gravity.CENTER
-        w.addView(g, LinearLayout.LayoutParams(MATCH, WRAP))
 
         val cont = LinearLayout(this)
         cont.gravity = Gravity.CENTER
@@ -461,9 +470,9 @@ class TourActivity : Activity() {
         agregarDemo(cont)
         pasos(
             "Mantén presionado un espacio vacío de tu pantalla de inicio y entra a \"Widgets\".",
-            "Busca \"Mis Gastos\" y arrástralo a donde quieras. Puedes cambiarle el tamaño.",
-            "Desliza hacia arriba o abajo para ver el total del mes y el disponible de cada tarjeta o cuenta.",
-            "+ verde agrega un ingreso y − rojo agrega un gasto, sin abrir la app.",
+            "Busca \"Mis Gastos\" y arrástralo a donde quieras (2×2).",
+            "Muestra una fuente a la vez: tu efectivo, tu tarjeta 1, tu tarjeta 2… Cambia con las flechas ‹ ›.",
+            "+ verde agrega un ingreso y − rojo agrega un gasto, sin abrir la app. Ya viene seleccionada la fuente que estás viendo.",
             "Toca el gráfico para abrir la app completa."
         )
         parrafo("Puedes volver a ver este tour cuando quieras con el botón ? de la pantalla principal.")

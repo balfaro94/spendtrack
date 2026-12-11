@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Mis Gastos</string>
-    <string name="widget_desc">Total del mes y disponible por fuente</string>
+    <string name="widget_desc">Disponible de cada fuente, una a la vez</string>
 </resources>

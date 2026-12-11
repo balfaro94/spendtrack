@@ -8,6 +8,7 @@ class QuickAddActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val tipo = intent.getStringExtra("tipo") ?: "gasto"
-        Dialogos.agregar(this, tipo, Store.monthKey(System.currentTimeMillis())) { finish() }
+        val fuente = intent.getStringExtra("fuente")?.takeIf { it.isNotEmpty() }
+        Dialogos.agregar(this, tipo, Store.monthKey(System.currentTimeMillis()), fuentePre = fuente) { finish() }
     }
 }
