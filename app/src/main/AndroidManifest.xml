@@ -49,6 +49,10 @@
         <activity
             android:name=".VozActivity"
             android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=".voz"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
@@ -75,6 +79,18 @@
         <activity
             android:name=".FuentesActivity"
             android:exported="false" />
+
+        <receiver
+            android:name=".VozWidget"
+            android:exported="false"
+            android:label="@string/widget_voz_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_voz_info" />
+        </receiver>
 
         <receiver
             android:name=".MetasWidget"

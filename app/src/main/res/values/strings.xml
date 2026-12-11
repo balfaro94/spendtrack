@@ -3,4 +3,6 @@
     <string name="widget_desc">Disponible de cada fuente, una a la vez</string>
     <string name="widget_metas_desc">Cuánto llevas de tu meta por categoría</string>
     <string name="widget_metas_nombre">Mis Gastos · Metas</string>
+    <string name="widget_voz_nombre">Mis Gastos · Asistente</string>
+    <string name="widget_voz_desc">Registra por voz sin abrir la app</string>
 </resources>

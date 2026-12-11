@@ -49,9 +49,16 @@ class VozActivity : Activity() {
         window.statusBarColor = Ui.BG
         window.navigationBarColor = Ui.BG
 
+        val fondo = android.widget.FrameLayout(this)
+        fondo.setBackgroundColor(0x99000000.toInt())
+        fondo.setOnClickListener { finish() }
         val raiz = LinearLayout(this)
         raiz.orientation = LinearLayout.VERTICAL
-        raiz.setBackgroundColor(Ui.BG)
+        val gb = GradientDrawable()
+        gb.setColor(Ui.BG)
+        gb.cornerRadii = floatArrayOf(dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), 0f, 0f, 0f, 0f)
+        raiz.background = gb
+        raiz.isClickable = true   // que tocar dentro no cierre
         raiz.setPadding(dp(16), dp(16), dp(16), dp(12))
 
         val cab = LinearLayout(this)
@@ -59,9 +66,18 @@ class VozActivity : Activity() {
         cab.gravity = Gravity.CENTER_VERTICAL
         val atras = texto("‹", 26f, Ui.TXT, true)
         atras.setPadding(dp(4), 0, dp(14), 0)
+        atras.text = "✕"
+        atras.textSize = 20f
         atras.setOnClickListener { finish() }
         cab.addView(atras)
-        cab.addView(texto("Asistente 🎤", 22f, Ui.TXT, true))
+        cab.addView(texto("Asistente 🎤", 20f, Ui.TXT, true), LinearLayout.LayoutParams(0, WRAP, 1f))
+        val abrir = texto("Abrir app", 13f, Ui.SUB)
+        abrir.setPadding(dp(8), dp(6), dp(8), dp(6))
+        abrir.setOnClickListener {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            finish()
+        }
+        cab.addView(abrir)
         raiz.addView(cab)
 
         scroll = ScrollView(this)
@@ -91,7 +107,11 @@ class VozActivity : Activity() {
         val lpM = LinearLayout.LayoutParams(dp(60), dp(60)); lpM.marginStart = dp(8)
         fila.addView(mic, lpM)
         raiz.addView(fila)
-        setContentView(raiz)
+        val alto = (resources.displayMetrics.heightPixels * 0.62).toInt()
+        val lpR = android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, alto)
+        lpR.gravity = Gravity.BOTTOM
+        fondo.addView(raiz, lpR)
+        setContentView(fondo)
 
         tts = TextToSpeech(this) { st ->
             if (st == TextToSpeech.SUCCESS) {
@@ -207,6 +227,7 @@ class VozActivity : Activity() {
                     escucharDespues = false
                     decir("¡Listo! Hasta luego.", preguntar = false)
                     esperando = null
+                    chat.postDelayed({ finish() }, 1500)
                     return
                 }
                 b = Borrador()
