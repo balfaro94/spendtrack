@@ -92,6 +92,26 @@ object Interprete {
         return null
     }
 
+    // ---------- elegir de un menú numerado ----------
+    private val ORDINALES = mapOf(
+        "primera" to 1, "primero" to 1, "segunda" to 2, "segundo" to 2, "tercera" to 3, "tercero" to 3,
+        "cuarta" to 4, "cuarto" to 4, "quinta" to 5, "quinto" to 5, "sexta" to 6, "sexto" to 6,
+        "septima" to 7, "septimo" to 7, "octava" to 8, "octavo" to 8, "novena" to 9, "noveno" to 9,
+        "decima" to 10, "decimo" to 10
+    )
+
+    /** "2", "la dos", "número tres", "la primera" → índice 0..n-1; null si no dijo un número válido. */
+    fun opcion(texto: String, n: Int): Int? {
+        val t = norm(texto)
+        val num = Regex("\\b(\\d{1,2})\\b").find(t)?.groupValues?.get(1)?.toIntOrNull()
+            ?: t.split(" ").let { ws ->
+                ws.firstNotNullOfOrNull { w ->
+                    ORDINALES[w] ?: if (w in listOf("un", "una", "uno") && ws.size > 2) null else UNIDADES[w]
+                }
+            }
+        return if (num != null && num in 1..n) num - 1 else null
+    }
+
     // ---------- fuentes ----------
     private fun terminosFuente(f: Fuente): List<String> {
         val l = mutableListOf(norm(f.nombre))

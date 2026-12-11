@@ -78,6 +78,10 @@ class VozActivity : Activity() {
             finish()
         }
         cab.addView(abrir)
+        val bVoz = texto("Voz", 13f, Ui.SUB)
+        bVoz.setPadding(dp(8), dp(6), dp(8), dp(6))
+        bVoz.setOnClickListener { menuVoz() }
+        cab.addView(bVoz, 1)
         raiz.addView(cab)
 
         scroll = ScrollView(this)
@@ -121,6 +125,8 @@ class VozActivity : Activity() {
             if (st == TextToSpeech.SUCCESS) {
                 val r = tts?.setLanguage(Locale("es", "US"))
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts?.setLanguage(Locale("es"))
+                tts?.setSpeechRate(velocidad())
+                elegirVoz(null)
                 ttsListo = true
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(id: String?) {}
@@ -175,6 +181,10 @@ class VozActivity : Activity() {
 
     private fun decir(s: String, preguntar: Boolean) {
         burbuja(s, false)
+        hablar(s, preguntar)
+    }
+
+    private fun hablar(s: String, preguntar: Boolean) {
         if (ttsListo) {
             tts?.speak(s.replace("$", ""), TextToSpeech.QUEUE_FLUSH, null, if (preguntar) "preg" else "info")
         } else if (preguntar && escucharDespues) {
@@ -245,18 +255,28 @@ class VozActivity : Activity() {
             }
             "tipo" -> {
                 val t = Interprete.norm(texto)
+                val op = Interprete.opcion(texto, 3)
                 b.tipo = when {
                     t.contains("ingreso") || t.contains("me pagaron") || t.contains("entro") -> "ingreso"
                     t.contains("tarjeta") && t.contains("pago") -> "pago"
                     t.contains("gasto") || t.contains("egreso") -> "gasto"
+                    op != null -> listOf("gasto", "ingreso", "pago")[op]
                     else -> Interprete.tipo(texto, fs)
                 }
                 llenarDesde(texto, fs, cats, soloFaltantes = true)
             }
             "monto" -> b.monto = Interprete.monto(texto)?.first
-            "fuente" -> b.fuente = Interprete.fuente(texto, fs, soloCuentas = b.tipo != "gasto")?.first
-            "destino" -> b.destino = Interprete.fuente(texto, fs, soloCredito = true)?.first
-            "categoria" -> b.cat = Interprete.categoria(texto, cats) ?: cats.firstOrNull { Interprete.norm(texto).contains(Interprete.norm(it.nombre)) }
+            "fuente" -> {
+                val ops = opcionesFuente(b.tipo == "gasto")
+                b.fuente = Interprete.opcion(texto, ops.size)?.let { ops[it] }
+                    ?: Interprete.fuente(texto, fs, soloCuentas = b.tipo != "gasto")?.first
+            }
+            "destino" -> {
+                val ops = fs.filter { it.esCredito }
+                b.destino = Interprete.opcion(texto, ops.size)?.let { ops[it] } ?: Interprete.fuente(texto, fs, soloCredito = true)?.first
+            }
+            "categoria" -> b.cat = Interprete.opcion(texto, cats.size)?.let { cats[it] }
+                ?: Interprete.categoria(texto, cats) ?: cats.firstOrNull { Interprete.norm(texto).contains(Interprete.norm(it.nombre)) }
             "nota" -> {
                 b.preguntoNota = true
                 val req = b.cat?.notaObligatoria == true
@@ -329,11 +349,11 @@ class VozActivity : Activity() {
     private fun siguiente() {
         val cats = Categorias.lista(this)
         when (b.tipo) {
-            null -> pregunta("tipo", "¿Fue un gasto, un ingreso o un pago a tu tarjeta?")
+            null -> preguntaMenu("tipo", "¿Qué fue?", listOf("Gasto", "Ingreso", "Pago de tarjeta"))
             "gasto" -> when {
                 b.monto == null -> pregunta("monto", "¿Cuánto gastaste?")
-                b.fuente == null -> pregunta("fuente", "¿Con qué pagaste? ${listaFuentes(null, false)}.")
-                b.cat == null -> pregunta("categoria", "¿En qué categoría lo pongo? ${cats.joinToString(", ") { it.nombre }}.")
+                b.fuente == null -> preguntaMenu("fuente", "¿Con qué pagaste?", opcionesFuente(true).map { it.nombre })
+                b.cat == null -> preguntaMenu("categoria", "¿En qué categoría lo pongo?", cats.map { it.nombre })
                 b.nota.isNullOrEmpty() && b.cat?.notaObligatoria == true -> pregunta("nota", "¿En qué fue el gasto? Es obligatorio para ${b.cat?.nombre}.")
                 b.nota.isNullOrEmpty() && !b.preguntoNota -> pregunta("nota", "¿Qué compraste? Si no quieres nota, di nada.")
                 else -> confirmar()
@@ -342,7 +362,7 @@ class VozActivity : Activity() {
                 if (b.fuente == null) b.fuente = cuentaEfectivo()
                 when {
                     fuentes().none { it.esCredito } -> { esperando = null; decir("No tienes tarjetas de crédito registradas. Agrégalas en Fuentes y tarjetas.", preguntar = false) }
-                    b.destino == null -> pregunta("destino", "¿A qué tarjeta le pagaste? ${listaFuentes(true, false)}.")
+                    b.destino == null -> preguntaMenu("destino", "¿A qué tarjeta le pagaste?", fuentes().filter { it.esCredito }.map { it.nombre })
                     b.monto == null -> pregunta("monto", "¿Cuánto le pagaste a ${b.destino?.nombre}?")
                     else -> confirmar()
                 }
@@ -371,9 +391,9 @@ class VozActivity : Activity() {
         when (campo) {
             "nota" -> pregunta("nota", "¿Cuál es la nota correcta?")
             "monto" -> pregunta("monto", "¿Cuál es el monto correcto?")
-            "categoria" -> pregunta("categoria", "¿En qué categoría va? ${cats.joinToString(", ") { it.nombre }}.")
-            else -> if (b.tipo == "pago") pregunta("destino", "¿A qué tarjeta? ${listaFuentes(true, false)}.")
-            else pregunta("fuente", "¿Con qué fue? ${listaFuentes(if (b.tipo == "gasto") null else false, b.tipo != "gasto")}.")
+            "categoria" -> preguntaMenu("categoria", "¿En qué categoría va?", cats.map { it.nombre })
+            else -> if (b.tipo == "pago") preguntaMenu("destino", "¿A qué tarjeta?", fuentes().filter { it.esCredito }.map { it.nombre })
+            else preguntaMenu("fuente", "¿Con qué fue?", opcionesFuente(b.tipo == "gasto").map { it.nombre })
         }
     }
 
@@ -395,6 +415,96 @@ class VozActivity : Activity() {
         }
         b.preguntoNota = true
         siguiente()
+    }
+
+    // ---------- voz del asistente ----------
+    private fun prefs() = getSharedPreferences("gastos", MODE_PRIVATE)
+    private fun velocidad() = prefs().getFloat("vozVelocidad", 1.25f)
+
+    private fun vocesEspanol(): List<android.speech.tts.Voice> =
+        (try { tts?.voices?.toList() } catch (e: Exception) { null } ?: emptyList())
+            .filter { it.locale.language == "es" }
+            .sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.locale.country != "US" }, { it.name }))
+
+    private fun pareceHombre(v: android.speech.tts.Voice): Boolean {
+        val n = v.name.lowercase()
+        if (n.contains("female") || n.contains("mujer")) return false
+        if (n.contains("male") || n.contains("hombre")) return true
+        if (v.features?.any { it.lowercase() == "male" || it.lowercase().contains("gender=male") } == true) return true
+        // Voces masculinas conocidas de Google
+        return listOf("es-us-x-esd", "es-es-x-eed", "es-es-x-eef", "es-us-x-esc").any { n.startsWith(it) }
+    }
+
+    /** Usa la voz guardada; si no hay, busca una de hombre en español. */
+    private fun elegirVoz(nombre: String?) {
+        val voces = vocesEspanol()
+        val guardada = nombre ?: prefs().getString("vozNombre", null)
+        val v = voces.firstOrNull { it.name == guardada } ?: voces.firstOrNull { pareceHombre(it) }
+        if (v != null) try { tts?.voice = v } catch (_: Exception) {}
+    }
+
+    private fun menuVoz() {
+        val voces = vocesEspanol()
+        if (voces.isEmpty()) {
+            android.widget.Toast.makeText(this, "Tu teléfono no tiene voces en español instaladas", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        val nombres = voces.mapIndexed { i, v ->
+            "Voz ${i + 1} · ${v.locale.displayCountry}" + (if (pareceHombre(v)) " (hombre)" else "") +
+                (if (v.isNetworkConnectionRequired) " · internet" else "")
+        }.toMutableList()
+        nombres.add("Velocidad: ${String.format(java.util.Locale.US, "%.2f", velocidad())}x (tocar para cambiar)")
+        android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Elige la voz (toca para escucharla)")
+            .setItems(nombres.toTypedArray()) { _, i ->
+                if (i == voces.size) {
+                    val sig = when { velocidad() < 1.1f -> 1.25f; velocidad() < 1.4f -> 1.5f; else -> 1.0f }
+                    prefs().edit().putFloat("vozVelocidad", sig).apply()
+                    tts?.setSpeechRate(sig)
+                    hablar("Así hablo a esta velocidad.", preguntar = false)
+                } else {
+                    prefs().edit().putString("vozNombre", voces[i].name).apply()
+                    elegirVoz(voces[i].name)
+                    hablar("Hola, así sueno. ¿Te gusta esta voz?", preguntar = false)
+                }
+                menuVozDespues()
+            }
+            .setNegativeButton("Listo", null)
+            .show()
+    }
+
+    private fun menuVozDespues() { chat.postDelayed({ if (!isFinishing) menuVoz() }, 2500) }
+
+    private fun opcionesFuente(gasto: Boolean) = fuentes().filter { gasto || !it.esCredito }
+
+    /** Pregunta con menú numerado: lo dice en voz alta y muestra botones para tocar. */
+    private fun preguntaMenu(campo: String, s: String, opciones: List<String>) {
+        esperando = campo
+        val hablado = s + " " + opciones.mapIndexed { i, o -> "${i + 1}, $o" }.joinToString(". ") + "."
+        burbuja(s, false)
+        val lista = LinearLayout(this)
+        lista.orientation = LinearLayout.VERTICAL
+        opciones.forEachIndexed { i, o ->
+            val t = texto("${i + 1}   $o", 15f, Ui.TXT)
+            val g = GradientDrawable()
+            g.setColor(Ui.PISTA)
+            g.cornerRadius = dp(12).toFloat()
+            t.background = g
+            t.setPadding(dp(14), dp(10), dp(14), dp(10))
+            t.setOnClickListener {
+                tts?.stop()
+                escucharDespues = false
+                if (esperando == campo) recibir(o)
+            }
+            val lp = LinearLayout.LayoutParams(WRAP, WRAP)
+            lp.topMargin = dp(6)
+            lista.addView(t, lp)
+        }
+        val lpL = LinearLayout.LayoutParams(WRAP, WRAP)
+        lpL.marginEnd = dp(48)
+        chat.addView(lista, lpL)
+        scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        hablar(hablado, preguntar = true)
     }
 
     private fun pregunta(campo: String, s: String) {
