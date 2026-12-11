@@ -54,7 +54,12 @@ object Draw {
             t1.length > 5 -> s * 0.13f
             else -> s * 0.2f
         }
-        c.drawText(t1, cx, cy + p.textSize * 0.3f, p)
+        // que el texto quepa dentro del aro
+        val maxAncho = s * 0.62f
+        val ancho = p.measureText(t1)
+        if (ancho > maxAncho) p.textSize = p.textSize * maxAncho / ancho
+        c.drawText(t1, cx, cy + p.textSize * 0.35f - (if (t2.isEmpty()) 0f else 0f), p)
+        if (t2.isEmpty()) return
         p.typeface = Typeface.DEFAULT
         p.color = Ui.SUB
         p.textSize = s * 0.085f
@@ -72,10 +77,10 @@ object Draw {
         if (ingreso <= 0) Pair("—", "sin ingresos")
         else Pair("${((ingreso - gastado) / ingreso * 100).roundToInt()}%", "restante")
 
-    fun bitmapDona(valores: List<Float>, colores: List<Int>, t1: String, t2: String, size: Int): Bitmap {
+    fun bitmapDona(valores: List<Float>, colores: List<Int>, t1: String, t2: String, size: Int, grosor: Float = 0.15f): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        donut(c, RectF(0f, 0f, size.toFloat(), size.toFloat()), valores, colores, size * 0.15f, Ui.PISTA)
+        donut(c, RectF(0f, 0f, size.toFloat(), size.toFloat()), valores, colores, size * grosor, Ui.PISTA)
         centro(c, size / 2f, size / 2f, size.toFloat(), t1, t2)
         return bmp
     }

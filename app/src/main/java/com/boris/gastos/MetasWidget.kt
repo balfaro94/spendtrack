@@ -49,11 +49,12 @@ class MetasWidget : AppWidgetProvider() {
                 val valores = if (pasado) listOf(1f) else listOf(g.toFloat(), (c.meta - g).toFloat())
                 val colores = if (pasado) listOf(Ui.ROJO) else listOf(colorUso, Ui.PISTA)
                 // Solo el anillo: el color dice si vas bien (color de la categoría), cerca (naranja) o pasado (rojo)
-                rv.setImageViewBitmap(IMGS[i], Draw.bitmapDona(valores, colores, "", "", 160))
-                rv.setTextViewText(NOMS[i], c.nombre)
+                // Lo que queda va dentro del aro; el color del aro dice si vas bien, cerca o pasado
                 val resto = c.meta - g
-                rv.setTextViewText(VALS[i], if (pasado) "-" + Fmt.money(-resto) else Fmt.money(resto))
-                rv.setTextColor(VALS[i], if (pasado) Ui.ROJO else if (pct >= 80) 0xFFFFA726.toInt() else Ui.TXT)
+                val monto = if (pasado) "-" + Fmt.money(-resto) else Fmt.money(resto)
+                rv.setImageViewBitmap(IMGS[i], Draw.bitmapDona(valores, colores, monto, "", 280, 0.11f))
+                rv.setTextViewText(NOMS[i], c.nombre)
+                rv.setViewVisibility(VALS[i], View.GONE)
             }
             val open = Intent(ctx, MainActivity::class.java)
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
