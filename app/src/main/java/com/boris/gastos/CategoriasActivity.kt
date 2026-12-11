@@ -193,6 +193,12 @@ class CategoriasActivity : Activity() {
         if (original != null && original.meta > 0) meta.setText(String.format(java.util.Locale.US, "%.2f", original.meta))
         cont.addView(meta)
 
+        val palabras = EditText(ctx)
+        palabras.hint = "Palabras para la voz (ej. pupusas, almuerzo)"
+        palabras.inputType = InputType.TYPE_CLASS_TEXT
+        palabras.setText(original?.palabras ?: "")
+        cont.addView(palabras)
+
         val chkW = CheckBox(ctx)
         chkW.text = "Mostrar en el widget de metas (máx. 4)"
         chkW.isChecked = original?.enWidget ?: false
@@ -223,7 +229,7 @@ class CategoriasActivity : Activity() {
                     else -> {
                         val mt = meta.text.toString().trim()
                         val mv = (mt.toDoubleOrNull() ?: mt.replace(",", ".").toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
-                        Categorias.guardarUna(this, original?.nombre, Categoria(n, colorSel, chk.isChecked, mv, chkW.isChecked))
+                        Categorias.guardarUna(this, original?.nombre, Categoria(n, colorSel, chk.isChecked, mv, chkW.isChecked, palabras.text.toString().trim()))
                         dlg.dismiss()
                         render()
                     }

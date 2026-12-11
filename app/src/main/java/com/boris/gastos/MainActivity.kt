@@ -206,6 +206,11 @@ class MainActivity : Activity() {
         cab.orientation = LinearLayout.HORIZONTAL
         cab.gravity = Gravity.CENTER_VERTICAL
         cab.addView(texto("Mis Gastos", 24f, Ui.TXT, true), peso())
+        val bVoz = boton("🎤", Ui.ACENTO)
+        bVoz.textSize = 16f
+        bVoz.setOnClickListener { startActivity(android.content.Intent(this, VozActivity::class.java)) }
+        val lpVoz = LinearLayout.LayoutParams(dp(44), dp(40)); lpVoz.marginEnd = dp(8)
+        cab.addView(bVoz, lpVoz)
         val bMenu = boton("☰", Ui.CARD)
         bMenu.textSize = 18f
         bMenu.setOnClickListener { menu() }

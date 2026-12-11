@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Categoria(val nombre: String, val color: Int, val notaObligatoria: Boolean, val meta: Double = 0.0, val enWidget: Boolean = false)
+data class Categoria(val nombre: String, val color: Int, val notaObligatoria: Boolean, val meta: Double = 0.0, val enWidget: Boolean = false, val palabras: String = "")
 
 /** Categorías definidas por el usuario, guardadas en el teléfono. */
 object Categorias {
@@ -52,7 +52,7 @@ object Categorias {
         val out = mutableListOf<Categoria>()
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            out.add(Categoria(o.getString("nombre"), o.getInt("color"), o.optBoolean("notaObligatoria", false), o.optDouble("meta", 0.0), o.optBoolean("enWidget", false)))
+            out.add(Categoria(o.getString("nombre"), o.getInt("color"), o.optBoolean("notaObligatoria", false), o.optDouble("meta", 0.0), o.optBoolean("enWidget", false), o.optString("palabras", "")))
         }
         return out
     }
@@ -63,7 +63,7 @@ object Categorias {
         val arr = JSONArray()
         for (c in l) {
             val o = JSONObject()
-            o.put("nombre", c.nombre); o.put("color", c.color); o.put("notaObligatoria", c.notaObligatoria); o.put("meta", c.meta); o.put("enWidget", c.enWidget)
+            o.put("nombre", c.nombre); o.put("color", c.color); o.put("notaObligatoria", c.notaObligatoria); o.put("meta", c.meta); o.put("enWidget", c.enWidget); o.put("palabras", c.palabras)
             arr.put(o)
         }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()

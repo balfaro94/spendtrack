@@ -192,6 +192,12 @@ class FuentesActivity : Activity() {
         banco.setText(original?.banco ?: "")
         cont.addView(banco)
 
+        val apodos = EditText(ctx)
+        apodos.hint = "Apodos para la voz (ej. negra, la black)"
+        apodos.inputType = InputType.TYPE_CLASS_TEXT
+        apodos.setText(original?.apodos ?: "")
+        cont.addView(apodos)
+
         val lblLim = TextView(ctx)
         lblLim.text = "Disponible máximo que quieres usar (tu tope)"
         lblLim.setPadding(0, dp(10), 0, 0)
@@ -261,7 +267,8 @@ class FuentesActivity : Activity() {
                             this,
                             Fuente(
                                 original?.id ?: "f${System.currentTimeMillis()}", n, b, tipo, colorSel,
-                                if (tipo == Fuentes.CREDITO) lim ?: 0.0 else 0.0
+                                if (tipo == Fuentes.CREDITO) lim ?: 0.0 else 0.0,
+                                apodos.text.toString().trim()
                             )
                         )
                         dlg.dismiss()

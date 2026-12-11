@@ -14,7 +14,8 @@ data class Fuente(
     val banco: String,
     val tipo: String,      // "cuenta" o "credito"
     val color: Int,
-    val limite: Double
+    val limite: Double,
+    val apodos: String = ""   // para el asistente de voz, separados por coma (ej. "negra, la black")
 ) {
     val esCredito: Boolean get() = tipo == "credito"
     fun etiqueta(): String = if (banco.isBlank()) nombre else "$nombre · $banco"
@@ -41,7 +42,8 @@ object Fuentes {
             out.add(
                 Fuente(
                     o.getString("id"), o.getString("nombre"), o.optString("banco", ""),
-                    o.optString("tipo", CUENTA), o.getInt("color"), o.optDouble("limite", 0.0)
+                    o.optString("tipo", CUENTA), o.getInt("color"), o.optDouble("limite", 0.0),
+                    o.optString("apodos", "")
                 )
             )
         }
@@ -63,7 +65,7 @@ object Fuentes {
         for (f in l) {
             val o = JSONObject()
             o.put("id", f.id); o.put("nombre", f.nombre); o.put("banco", f.banco)
-            o.put("tipo", f.tipo); o.put("color", f.color); o.put("limite", f.limite)
+            o.put("tipo", f.tipo); o.put("color", f.color); o.put("limite", f.limite); o.put("apodos", f.apodos)
             arr.put(o)
         }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()

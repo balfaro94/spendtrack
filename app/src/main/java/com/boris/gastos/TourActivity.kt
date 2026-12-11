@@ -275,6 +275,7 @@ class TourActivity : Activity() {
         d.centro1 = "65%"; d.centro2 = "restante"
         agregarDemo(d, dp(170))
         parrafo("Registra lo que te entra y lo que gastas, y mira en todo momento cuánto te queda del mes.")
+        parrafo("¿Prisa? Toca 🎤 y díselo: \"gasté 50 dólares en efectivo para comprar zapatos\", \"pagué 55 a la tarjeta negra\" o \"me pagaron\". Si le falta algo, te pregunta.")
         parrafo("En los próximos pasos te muestro cómo funciona con ejemplos. Desliza o toca Siguiente.")
     }
 
@@ -392,7 +393,7 @@ class TourActivity : Activity() {
         filaFuenteDemo(t, "Mastercard · Banco B", Categorias.PALETA[6], "Saldo a favor $25.00 · tope $300.00", "$325.00", 0f, Ui.VERDE)
         agregarDemo(t)
         pasos(
-            "Toca ☰ → \"Fuentes y tarjetas\" y agrega tus tarjetas: nombre, banco, color y tu tope.",
+            "Toca ☰ → \"Fuentes y tarjetas\" y agrega tus tarjetas: nombre, banco, color, tu tope y apodos para la voz (ej. \"la negra\").",
             "El tope lo decides tú, no tiene que ser el límite del banco. Úsalo para ponerte un máximo de gasto.",
             "Al registrar un gasto, eliges con qué pagaste. El ingreso eliges a qué cuenta entra.",
             "Con \"Pagar tarjeta\" el pago se suma al disponible al instante. Si pagas de más, verás saldo a favor.",
