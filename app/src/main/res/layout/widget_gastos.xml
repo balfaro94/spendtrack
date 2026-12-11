@@ -86,6 +86,16 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/w_voz"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:background="@drawable/btn_round"
+            android:gravity="center"
+            android:text="🎤"
+            android:textSize="13sp" />
+
+        <TextView
             android:id="@+id/w_add"
             android:layout_width="28dp"
             android:layout_height="28dp"

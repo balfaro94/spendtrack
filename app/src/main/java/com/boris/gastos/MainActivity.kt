@@ -100,7 +100,9 @@ class MainActivity : Activity() {
 
     private fun menu() {
         val ops = arrayOf("Por cobrar", "Pagos automáticos", "Fuentes y tarjetas", "Categorías y metas", "Respaldo", "Ver tour de la app")
+        val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "" }
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Mis Gastos v$version")
             .setItems(ops) { _, i ->
                 val c = when (i) {
                     0 -> DeudoresActivity::class.java
@@ -206,11 +208,6 @@ class MainActivity : Activity() {
         cab.orientation = LinearLayout.HORIZONTAL
         cab.gravity = Gravity.CENTER_VERTICAL
         cab.addView(texto("Mis Gastos", 24f, Ui.TXT, true), peso())
-        val bVoz = boton("🎤", Ui.ACENTO)
-        bVoz.textSize = 16f
-        bVoz.setOnClickListener { startActivity(android.content.Intent(this, VozActivity::class.java)) }
-        val lpVoz = LinearLayout.LayoutParams(dp(44), dp(40)); lpVoz.marginEnd = dp(8)
-        cab.addView(bVoz, lpVoz)
         val bMenu = boton("☰", Ui.CARD)
         bMenu.textSize = 18f
         bMenu.setOnClickListener { menu() }
@@ -282,6 +279,11 @@ class MainActivity : Activity() {
         bots.addView(bIng, lp1)
         bots.addView(bGas, lp2)
         root.addView(bots)
+        val bVoz = boton("🎤  Dímelo por voz", Ui.ACENTO)
+        bVoz.setPadding(0, 0, 0, 0)
+        bVoz.setOnClickListener { startActivity(android.content.Intent(this, VozActivity::class.java)) }
+        val lpVoz = LinearLayout.LayoutParams(MATCH, dp(50)); lpVoz.topMargin = dp(10)
+        root.addView(bVoz, lpVoz)
 
         // Mis fuentes
         val fuentes = Fuentes.lista(this)
