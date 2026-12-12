@@ -44,7 +44,7 @@ object Division {
 
     private fun leer(e: EditText?): Double? {
         val t = e?.text?.toString()?.trim() ?: return null
-        return t.toDoubleOrNull() ?: t.replace(",", ".").toDoubleOrNull()
+        return Calculadora.evaluar(t, true)
     }
 
     private fun nombreCampo(ctx: Context, act: Activity, hint: String): AutoCompleteTextView {
@@ -249,7 +249,7 @@ object Division {
         cont.addView(yo)
         val miParte = EditText(ctx)
         miParte.hint = "Mi parte ($)"
-        miParte.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        miParte.inputType = InputType.TYPE_CLASS_PHONE
         cont.addView(miParte)
 
         val lbl = TextView(ctx); lbl.text = "¿Quiénes te deben y cuánto?"
@@ -289,8 +289,8 @@ object Division {
             f.gravity = Gravity.CENTER_VERTICAL
             val nom = nombreCampo(ctx, act, "Nombre")
             val mon = EditText(ctx)
-            mon.hint = "$"
-            mon.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            mon.hint = "$ (ej. 8+3)"
+            mon.inputType = InputType.TYPE_CLASS_PHONE
             mon.addTextChangedListener(vigilante)
             val quitar = TextView(ctx)
             quitar.text = "✕"

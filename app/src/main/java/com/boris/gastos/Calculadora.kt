@@ -14,14 +14,16 @@ import android.widget.TextView
 object Calculadora {
 
     /** Evalúa sumas, restas, multiplicaciones y divisiones. null si la operación no es válida. */
-    fun evaluar(texto: String): Double? {
+    fun evaluar(texto: String, conMultiplicar: Boolean = false): Double? {
         var t = texto.replace(" ", "").replace("$", "").replace("×", "*").replace("x", "*").replace("X", "*")
             .replace("÷", "/").replace("−", "-")
         if (t.isEmpty()) return null
         // "1,250.50" → coma de miles; "12,50" → coma decimal
         t = if (t.contains('.') && t.contains(',')) t.replace(",", "") else t.replace(',', '.')
-        while (t.isNotEmpty() && t.last() in "+-") t = t.dropLast(1)   // "120+" mientras escribes
-        if (t.isEmpty() || t.any { it !in "0123456789.+-" }) return null   // solo sumas y restas
+        val ops = if (conMultiplicar) "+-*/" else "+-"
+        while (t.isNotEmpty() && t.last() in ops) t = t.dropLast(1)   // "120+" mientras escribes
+        val permitidos = if (conMultiplicar) "0123456789.+-*/()" else "0123456789.+-"
+        if (t.isEmpty() || t.any { it !in permitidos }) return null
         return try {
             val p = Parser(t)
             val v = p.expr()

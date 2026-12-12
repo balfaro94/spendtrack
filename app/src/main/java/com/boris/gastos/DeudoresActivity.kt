@@ -33,6 +33,8 @@ class DeudoresActivity : Activity() {
     private val NARANJA = 0xFFFFA726.toInt()
     private val abiertos = mutableSetOf<Long>()
     private val cobrosAbiertos = mutableSetOf<String>()
+    private var propinaVarios: CheckBox? = null
+    private var propinaAmigo: CheckBox? = null
     private var vista = "cobro"   // "cobro" o "persona"
     private val df = SimpleDateFormat("dd/MM", Locale.US)
 
@@ -93,7 +95,9 @@ class DeudoresActivity : Activity() {
         return l
     }
 
-    private fun leer(e: EditText): Double? {
+    private fun leer(e: EditText): Double? = Calculadora.evaluar(e.text.toString(), true)
+
+    private fun leerViejo(e: EditText): Double? {
         val t = e.text.toString().trim()
         return t.toDoubleOrNull() ?: t.replace(",", ".").toDoubleOrNull()
     }
@@ -101,7 +105,7 @@ class DeudoresActivity : Activity() {
     private fun campoMonto(ctx: android.content.Context, hint: String, valor: Double?): EditText {
         val e = EditText(ctx)
         e.hint = hint
-        e.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        e.inputType = InputType.TYPE_CLASS_PHONE   // números con + − * para sumar platos y propina
         if (valor != null) e.setText(String.format(Locale.US, "%.2f", valor))
         return e
     }
@@ -296,10 +300,12 @@ class DeudoresActivity : Activity() {
         fun recalcular() {
             val n = nombres.size
             estado.setTextColor(Ui.SUB)
+            val f = if (propinaAmigo?.isChecked == true) 1.1 else 1.0
+            val cp = if (f > 1.0) " (con propina)" else ""
             estado.text = if (modo.checkedRadioButtonId == rIg.id) {
-                val t = leer(total) ?: 0.0
-                if (n > 0) "${Fmt.money(t)} ÷ $n = ${Fmt.money(t / n)} cada uno" else ""
-            } else "Total: ${Fmt.money(montos.sumOf { leer(it) ?: 0.0 })}"
+                val t = (leer(total) ?: 0.0) * f
+                if (n > 0) "${Fmt.money(t)} ÷ $n = ${Fmt.money(t / n)} cada uno$cp" else ""
+            } else "Total: ${Fmt.money(montos.sumOf { leer(it) ?: 0.0 } * f)}$cp"
         }
         val vig = object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -334,6 +340,16 @@ class DeudoresActivity : Activity() {
             for (m in montos) m.visibility = if (di) android.view.View.VISIBLE else android.view.View.GONE
             recalcular()
         }
+        val propA = CheckBox(ctx)
+        propA.text = "Agregar propina 10% a cada monto"
+        propA.setOnCheckedChangeListener { _, _ -> recalcular() }
+        c.addView(propA)
+        propinaAmigo = propA
+        val tipA = TextView(ctx)
+        tipA.text = "Tip: en cada monto puedes sumar, ej. 8.50+3 (comida + bebida)."
+        tipA.textSize = 12f
+        c.addView(tipA)
+
         val nota = TextView(ctx)
         nota.text = "No cambia tus ingresos ni tus gastos. Incluye a quien pagó si también le toca su parte."
         nota.textSize = 12f
@@ -357,8 +373,9 @@ class DeudoresActivity : Activity() {
                     !di && (t == null || t <= 0.0) -> total.error = "Escribe el total"
                     malM != null -> malM.error = "Monto inválido"
                     else -> {
-                        val partes = if (di) ns.mapIndexed { i, n -> Pair(n, leer(montos[i]) ?: 0.0) } else {
-                            val cent = Math.round((t ?: 0.0) * 100)
+                        val fa = if (propinaAmigo?.isChecked == true) 1.1 else 1.0
+                        val partes = if (di) ns.mapIndexed { i, n -> Pair(n, Math.round((leer(montos[i]) ?: 0.0) * fa * 100) / 100.0) } else {
+                            val cent = Math.round((t ?: 0.0) * fa * 100)
                             val cuota = cent / ns.size
                             ns.mapIndexed { i, n -> Pair(n, (cuota + if (i == ns.size - 1) cent - cuota * ns.size else 0L) / 100.0) }
                         }
@@ -737,10 +754,12 @@ class DeudoresActivity : Activity() {
             val n = nombres.size
             val m = leer(monto) ?: 0.0
             estado.setTextColor(Ui.SUB)
+            val f = if (propinaVarios?.isChecked == true) 1.1 else 1.0
+            val conProp = if (f > 1.0) " (con propina)" else ""
             estado.text = when (grupoModo.checkedRadioButtonId) {
-                rMismo.id -> "$n personas × ${Fmt.money(m)} = ${Fmt.money(m * n)}"
-                rTotal.id -> if (n > 0) "${Fmt.money(m)} ÷ $n = ${Fmt.money(m / n)} cada uno" else ""
-                else -> "Total: ${Fmt.money(montos.sumOf { leer(it) ?: 0.0 })}"
+                rMismo.id -> "$n personas × ${Fmt.money(m * f)} = ${Fmt.money(m * f * n)}$conProp"
+                rTotal.id -> if (n > 0) "${Fmt.money(m * f)} ÷ $n = ${Fmt.money(m * f / n)} cada uno$conProp" else ""
+                else -> "Total: ${Fmt.money(montos.sumOf { leer(it) ?: 0.0 } * f)}$conProp"
             }
         }
         val vigilante = object : android.text.TextWatcher {
@@ -789,6 +808,16 @@ class DeudoresActivity : Activity() {
             recalcular()
         }
 
+        val propina = CheckBox(ctx)
+        propina.text = "Agregar propina 10% a cada monto"
+        propina.setOnCheckedChangeListener { _, _ -> recalcular() }
+        c.addView(propina)
+        propinaVarios = propina
+        val tip = TextView(ctx)
+        tip.text = "Tip: en cada monto puedes sumar, ej. 8.50+3 (comida + bebida)."
+        tip.textSize = 12f
+        c.addView(tip)
+
         val nota = TextView(ctx)
         nota.text = "No se registra como gasto tuyo: solo anota lo que te debe cada persona."
         nota.textSize = 12f
@@ -812,7 +841,8 @@ class DeudoresActivity : Activity() {
                     malMonto != null -> malMonto.error = "Monto inválido"
                     else -> {
                         val grupo = System.currentTimeMillis()
-                        val montosFinales: List<Double> = when (grupoModo.checkedRadioButtonId) {
+                        val fp = if (propinaVarios?.isChecked == true) 1.1 else 1.0
+                        val montosBase: List<Double> = when (grupoModo.checkedRadioButtonId) {
                             rMismo.id -> ns.map { m ?: 0.0 }
                             rTotal.id -> {
                                 // reparte en centavos exactos; el resto va al último
@@ -822,6 +852,7 @@ class DeudoresActivity : Activity() {
                             }
                             else -> montos.map { leer(it) ?: 0.0 }
                         }
+                        val montosFinales = montosBase.map { Math.round(it * fp * 100) / 100.0 }
                         ns.forEachIndexed { i, n ->
                             Deudas.agregarCargo(this, n, concepto.text.toString().trim(), montosFinales[i], cal.timeInMillis, 0, grupo)
                         }
