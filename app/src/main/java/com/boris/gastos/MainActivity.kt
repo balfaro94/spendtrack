@@ -174,15 +174,21 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Pagaste ${Fmt.money(m.monto)} por otros")
             .setMessage("${m.nota}\nCon: ${Fuentes.nombre(this, m.fuente)}\n\n$detalle\n\nPara cambiar montos o registrar abonos, ve a \"Por cobrar\".")
-            .setPositiveButton("Ir a Por cobrar") { _, _ ->
+            .setPositiveButton("Compartir cuenta") { _, _ -> Division.compartir(this, m.id) }
+            .setNegativeButton("Ir a Por cobrar") { _, _ ->
                 startActivity(android.content.Intent(this, DeudoresActivity::class.java))
             }
             .setNeutralButton("Borrar") { _, _ ->
-                Store.delete(this, m.id)
-                Deudas.quitarCargosDeMovimiento(this, m.id)
-                render()
+                android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("¿Borrar esta cuenta dividida?")
+                    .setMessage("Se quitan también los cobros de cada persona.")
+                    .setPositiveButton("Borrar") { _, _ ->
+                        Store.delete(this, m.id)
+                        Deudas.quitarCargosDeMovimiento(this, m.id)
+                        render()
+                    }
+                    .setNegativeButton("Cancelar", null).show()
             }
-            .setNegativeButton("Cerrar", null)
             .show()
     }
 

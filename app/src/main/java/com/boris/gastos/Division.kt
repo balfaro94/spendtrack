@@ -58,7 +58,8 @@ object Division {
 
     private fun centavos(v: Double) = (v * 100).roundToLong()
 
-    private fun guardar(act: Activity, base: Movimiento, miParte: Double, otros: List<Pair<String, Double>>) {
+    /** Guarda la división. Devuelve el id del préstamo (para compartir la cuenta) o null. */
+    private fun guardar(act: Activity, base: Movimiento, miParte: Double, otros: List<Pair<String, Double>>): Long? {
         val ahora = System.currentTimeMillis()
         if (miParte > 0.005) Store.add(act, base.copy(id = ahora, monto = miParte))
         val totalOtros = otros.sumOf { it.second }
@@ -67,7 +68,81 @@ object Division {
             val concepto = base.nota.ifBlank { base.categoria }
             Store.add(act, Movimiento(idPrestamo, "prestamo", totalOtros, base.categoria, concepto, base.fecha, base.fuente))
             for ((n, m) in otros) Deudas.agregarCargo(act, n, concepto, m, base.fecha, idPrestamo)
+            return idPrestamo
         }
+        return null
+    }
+
+    // ---------- compartir la cuenta completa ----------
+
+    private fun miNombre(ctx: Context) =
+        ctx.getSharedPreferences("gastos", Context.MODE_PRIVATE).getString("miNombre", "") ?: ""
+
+    /** Mensaje con el detalle de toda la cuenta: total, entre cuántos y cuánto le toca a cada quien. */
+    fun mensajeCuenta(ctx: Context, idPrestamo: Long): String? {
+        val movs = Store.all(ctx)
+        val prestamo = movs.firstOrNull { it.id == idPrestamo && it.tipo == "prestamo" } ?: return null
+        val mia = movs.firstOrNull { it.id == idPrestamo - 1 && it.tipo == "gasto" }?.monto ?: 0.0
+        val otros = Deudas.personasDeMovimiento(ctx, idPrestamo)
+        val partes = mutableListOf<Pair<String, Double>>()
+        val yo = miNombre(ctx).ifBlank { "Yo" }
+        if (mia > 0.005) partes.add(Pair("$yo (yo)", mia))
+        partes.addAll(otros)
+        val total = partes.sumOf { it.second }
+        val df = java.text.SimpleDateFormat("dd/MM/yyyy", Locale.US)
+        val iguales = partes.size > 1 && partes.all { abs(it.second - partes[0].second) < 0.015 }
+
+        val sb = StringBuilder()
+        sb.append("🧾 *Cuenta: ${prestamo.nota.ifBlank { prestamo.categoria }}*\n")
+        sb.append("📅 ${df.format(java.util.Date(prestamo.fecha))}\n")
+        sb.append("💵 Total: *${Fmt.money(total)}* entre *${partes.size} personas*\n")
+        sb.append("💳 Pagó: $yo\n\n")
+        sb.append("*Lo que le toca a cada quien:*\n")
+        for ((n, m) in partes) sb.append("• $n: *${Fmt.money(m)}*\n")
+        sb.append("\n")
+        if (iguales) sb.append("_Partes iguales: ${Fmt.money(partes[0].second)} cada uno._\n")
+        sb.append("✅ Suma de todas las partes: ${Fmt.money(total)} (el total exacto de la cuenta, nada extra).\n")
+        sb.append("\n¡Gracias! 🙌")
+        return sb.toString()
+    }
+
+    fun compartir(act: Activity, idPrestamo: Long) {
+        val enviar = {
+            val txt = mensajeCuenta(act, idPrestamo)
+            if (txt != null) {
+                val i = android.content.Intent(android.content.Intent.ACTION_SEND)
+                i.type = "text/plain"
+                i.putExtra(android.content.Intent.EXTRA_TEXT, txt)
+                act.startActivity(android.content.Intent.createChooser(i, "Compartir la cuenta"))
+            }
+        }
+        if (miNombre(act).isNotBlank()) { enviar(); return }
+        // La primera vez pide el nombre para que en el mensaje salga quién pagó
+        val b = AlertDialog.Builder(act, TEMA)
+        val e = EditText(b.context)
+        e.hint = "Tu nombre"
+        e.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        val c = LinearLayout(b.context); c.setPadding(dp(act, 20), dp(act, 8), dp(act, 20), 0); c.addView(e)
+        b.setTitle("¿Cómo te llamas?").setMessage("Sale en el mensaje como quien pagó la cuenta.").setView(c)
+            .setPositiveButton("Listo") { _, _ ->
+                act.getSharedPreferences("gastos", Context.MODE_PRIVATE).edit()
+                    .putString("miNombre", e.text.toString().trim()).apply()
+                enviar()
+            }
+            .setNegativeButton("Saltar") { _, _ -> enviar() }
+            .show()
+    }
+
+    /** Después de dividir: ofrece mandar el detalle a todos. */
+    private fun ofrecerCompartir(act: Activity, idPrestamo: Long, despues: () -> Unit) {
+        val d = AlertDialog.Builder(act, TEMA)
+            .setTitle("Cuenta dividida ✓")
+            .setMessage("¿Quieres mandar el detalle a todos por WhatsApp? Puedes escoger varios contactos o el grupo, y todos verán el total y cuánto le tocó a cada quien.")
+            .setPositiveButton("Compartir") { _, _ -> compartir(act, idPrestamo) }
+            .setNegativeButton("Ahora no", null)
+            .create()
+        d.setOnDismissListener { despues() }
+        d.show()
     }
 
     // ---------- partes iguales ----------
@@ -121,6 +196,7 @@ object Division {
 
         val scroll = ScrollView(ctx); scroll.addView(cont)
         var guardado = false
+        var idCompartir: Long? = null
         val dlg = builder.setTitle("Partes iguales · ${Fmt.money(base.monto)}").setView(scroll)
             .setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).create()
         dlg.setOnShowListener {
@@ -140,14 +216,17 @@ object Division {
                             Pair(nom, (cuota + extra) / 100.0)
                         }
                         val mia = if (yo.isChecked) (cuota + resto) / 100.0 else 0.0
-                        guardar(act, base, mia, otros)
+                        idCompartir = guardar(act, base, mia, otros)
                         guardado = true
                         dlg.dismiss()
                     }
                 }
             }
         }
-        dlg.setOnDismissListener { alTerminar(guardado) }
+        dlg.setOnDismissListener {
+            val id = idCompartir
+            if (guardado && id != null) ofrecerCompartir(act, id) { alTerminar(true) } else alTerminar(guardado)
+        }
         dlg.show()
     }
 
@@ -236,6 +315,7 @@ object Division {
 
         val scroll = ScrollView(ctx); scroll.addView(cont)
         var guardado = false
+        var idCompartir: Long? = null
         val dlg = builder.setTitle("Montos por persona · ${Fmt.money(base.monto)}").setView(scroll)
             .setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).create()
         dlg.setOnShowListener {
@@ -262,14 +342,17 @@ object Division {
                             .setPositiveButton("Revisar", null).show()
                     }
                     else -> {
-                        guardar(act, base, mia, otros)
+                        idCompartir = guardar(act, base, mia, otros)
                         guardado = true
                         dlg.dismiss()
                     }
                 }
             }
         }
-        dlg.setOnDismissListener { alTerminar(guardado) }
+        dlg.setOnDismissListener {
+            val id = idCompartir
+            if (guardado && id != null) ofrecerCompartir(act, id) { alTerminar(true) } else alTerminar(guardado)
+        }
         dlg.show()
     }
 

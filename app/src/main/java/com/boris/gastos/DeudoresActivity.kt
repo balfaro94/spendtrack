@@ -331,6 +331,11 @@ class DeudoresActivity : Activity() {
             t.textSize = 12f
             t.setPadding(0, dp(6), 0, 0)
             cont.addView(t)
+            val comp = Button(ctx)
+            comp.text = "Compartir la cuenta completa"
+            comp.isAllCaps = false
+            comp.setOnClickListener { Division.compartir(this, c.movId) }
+            cont.addView(comp)
         }
         val dlg = b.setTitle("Cargo de ${d.nombre}").setView(cont)
             .setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null)

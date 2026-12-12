@@ -46,6 +46,22 @@ class ConfigActivity : Activity() {
         opcion(g1, "🔁", "Pagos automáticos", "Internet, luz, seguros… con aviso el día que toca", PagosAutoActivity::class.java)
         opcion(g1, "🤝", "Por cobrar", "Quién te debe, abonos y compartir por WhatsApp", DeudoresActivity::class.java)
 
+        seccion(root, "TÚ")
+        val g0 = grupo(root)
+        val nombreActual = getSharedPreferences("gastos", MODE_PRIVATE).getString("miNombre", "") ?: ""
+        opcion(g0, "🙂", "Tu nombre", if (nombreActual.isBlank()) "Sale en los mensajes de cuentas divididas" else nombreActual, null) {
+            val b = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            val e = android.widget.EditText(b.context)
+            e.setText(nombreActual)
+            e.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            val c = LinearLayout(b.context); c.setPadding(dp(20), dp(8), dp(20), 0); c.addView(e)
+            b.setTitle("Tu nombre").setView(c)
+                .setPositiveButton("Guardar") { _, _ ->
+                    getSharedPreferences("gastos", MODE_PRIVATE).edit().putString("miNombre", e.text.toString().trim()).apply()
+                    recreate()
+                }.setNegativeButton("Cancelar", null).show()
+        }
+
         seccion(root, "HERRAMIENTAS")
         val g2 = grupo(root)
         opcion(g2, "🎤", "Asistente de voz", "Registra diciendo \"gasté 10 en efectivo en almuerzo\"", VozActivity::class.java)
