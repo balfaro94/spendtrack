@@ -697,8 +697,7 @@ class DeudoresActivity : Activity() {
         lbl.setPadding(0, dp(10), 0, 0)
         cont.addView(lbl)
         val cuentas = Fuentes.cuentas(this)
-        val sp = Spinner(ctx)
-        sp.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, cuentas.map { it.etiqueta() })
+        val sp = Selector.crear(ctx, cuentas.map { it.etiqueta() })
         val iEf = cuentas.indexOfFirst { it.id == Fuentes.EFECTIVO }
         if (iEf >= 0) sp.setSelection(iEf)
         cont.addView(sp)

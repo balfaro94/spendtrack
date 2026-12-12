@@ -194,16 +194,14 @@ class PagosAutoActivity : Activity() {
 
         etiqueta("¿De dónde se cobra?")
         val fuentes = Fuentes.lista(this)
-        val spF = Spinner(ctx)
-        spF.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, fuentes.map { it.etiqueta() })
+        val spF = Selector.crear(ctx, fuentes.map { it.etiqueta() })
         val iF = fuentes.indexOfFirst { it.id == (original?.fuente ?: Fuentes.EFECTIVO) }
         if (iF >= 0) spF.setSelection(iF)
         cont.addView(spF)
 
         etiqueta("Categoría")
         val cats = Categorias.nombres(this)
-        val spC = Spinner(ctx)
-        spC.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, cats)
+        val spC = Selector.crear(ctx, cats)
         val iC = cats.indexOf(original?.categoria ?: "")
         if (iC >= 0) spC.setSelection(iC)
         cont.addView(spC)

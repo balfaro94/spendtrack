@@ -38,14 +38,14 @@ object Dialogos {
     private fun etiqueta(ctx: Context, s: String): TextView {
         val t = TextView(ctx)
         t.text = s
-        t.textSize = 12f
-        t.setPadding(0, Ui.dp(ctx, 10), 0, 0)
+        t.textSize = 13f
+        t.setTypeface(t.typeface, android.graphics.Typeface.BOLD)
+        t.setPadding(0, Ui.dp(ctx, 12), 0, 0)
         return t
     }
 
     private fun spinner(ctx: Context, items: List<String>, sel: Int): Spinner {
-        val sp = Spinner(ctx)
-        sp.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, items)
+        val sp = Selector.crear(ctx, items)
         if (sel >= 0 && sel < items.size) sp.setSelection(sel)
         return sp
     }
@@ -76,7 +76,7 @@ object Dialogos {
         val cats = Categorias.lista(act)
         var spCat: Spinner? = null
         if (esGasto) {
-            cont.addView(etiqueta(ctx, "Categoría"))
+            cont.addView(etiqueta(ctx, "Categoría (toca para elegir)"))
             val idx = if (existente != null) cats.indexOfFirst { it.nombre == existente.categoria } else 0
             val sp = spinner(ctx, cats.map { it.nombre }, idx)
             cont.addView(sp)
@@ -95,7 +95,7 @@ object Dialogos {
         var opcionesFuente: List<String> = emptyList()   // ids en el mismo orden que el spinner
         when {
             esGasto -> {
-                cont.addView(etiqueta(ctx, "¿Con qué pagaste?"))
+                cont.addView(etiqueta(ctx, "¿Con qué pagaste? (toca para elegir)"))
                 opcionesFuente = todas.map { it.id }
                 val sel = opcionesFuente.indexOf(existente?.fuente ?: fuentePre ?: Fuentes.EFECTIVO)
                 val sp = spinner(ctx, todas.map { conDisp(it) }, if (sel >= 0) sel else 0)
