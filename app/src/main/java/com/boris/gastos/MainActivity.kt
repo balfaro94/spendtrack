@@ -492,9 +492,21 @@ class MainActivity : Activity() {
         val bGas = boton("+ Gasto", 0xFFC62828.toInt())
         gGasto = bGas
         bGas.setOnClickListener { Dialogos.agregar(this, "gasto", mes) { if (it) render() } }
-        val bTra = boton("⇄ Transferir", 0xFF00897B.toInt())
+        val bTra = boton("Transferir", 0xFF00897B.toInt())
         bTra.setOnClickListener { Dialogos.agregar(this, "pago", mes) { if (it) render() } }
-        bIng.textSize = 14f; bGas.textSize = 14f; bTra.textSize = 14f
+        getDrawable(R.drawable.ic_transfer)?.let { ic ->
+            ic.setBounds(0, 0, dp(16), dp(16))
+            bTra.setCompoundDrawablesRelative(ic, null, null, null)
+            bTra.compoundDrawablePadding = dp(4)
+        }
+        // los tres en una sola línea, misma altura y alineados
+        bots.isBaselineAligned = false
+        for (b in listOf(bIng, bTra, bGas)) {
+            b.textSize = 14f
+            b.isSingleLine = true
+            b.setPadding(dp(6), 0, dp(6), 0)
+            b.minWidth = 0; b.minimumWidth = 0
+        }
         val lp1 = LinearLayout.LayoutParams(0, dp(50), 1f); lp1.marginEnd = dp(4)
         val lp3 = LinearLayout.LayoutParams(0, dp(50), 1f); lp3.marginStart = dp(4); lp3.marginEnd = dp(4)
         val lp2 = LinearLayout.LayoutParams(0, dp(50), 1f); lp2.marginStart = dp(4)
