@@ -451,7 +451,7 @@ class TourActivity : Activity() {
     }
 
     private fun paginaPersonaliza() {
-        titulo("🎨", "Hazla tuya")
+        titulo("🎨", "Personalización")
         val t = tarjeta()
         t.addView(etiquetaDemo())
         for ((n, col) in listOf("Oscuro" to 0xFF101418.toInt(), "Claro" to 0xFFF3F5F7.toInt(), "Rosa pastel 🌸" to 0xFFFFF4F7.toInt())) {
