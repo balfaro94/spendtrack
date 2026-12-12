@@ -172,6 +172,23 @@ object Dialogos {
         val dividirChk = chkDividir
         var paraDividir: Movimiento? = null
 
+        // Editar un gasto o ingreso que en realidad fue dinero movido entre tus cuentas
+        var convertir: Movimiento? = null
+        var dlgRef: AlertDialog? = null
+        if (existente != null && (esGasto || tipo == "ingreso")) {
+            val conv = TextView(ctx)
+            conv.text = "⇄ No era ${if (esGasto) "gasto" else "ingreso"}: convertir en transferencia"
+            conv.textSize = 14f
+            conv.setTextColor(0xFF64B5F6.toInt())
+            conv.setPadding(0, Ui.dp(ctx, 12), 0, Ui.dp(ctx, 4))
+            conv.setOnClickListener {
+                convertir = if (esGasto) existente.copy(tipo = "pago", destino = "", categoria = "")
+                else existente.copy(tipo = "pago", destino = existente.fuente, fuente = "", categoria = "")
+                dlgRef?.dismiss()
+            }
+            cont.addView(conv)
+        }
+
         var guardado = false
         builder
             .setTitle(
@@ -192,6 +209,7 @@ object Dialogos {
             }
         }
         val dlg = builder.create()
+        dlgRef = dlg
 
         val fuenteSpinner = spFuente
         val destinoSpinner = spDestino
@@ -228,6 +246,8 @@ object Dialogos {
             monto.requestFocus()
         }
         dlg.setOnDismissListener {
+            val c = convertir
+            if (c != null) { agregar(act, "pago", mesSel, c, alTerminar = alTerminar); return@setOnDismissListener }
             val m = paraDividir
             if (m != null) Division.iniciar(act, m, alTerminar) else alTerminar(guardado)
         }
