@@ -5,4 +5,8 @@
     <string name="widget_metas_nombre">Mis Gastos · Metas</string>
     <string name="widget_voz_nombre">Mis Gastos · Asistente</string>
     <string name="widget_voz_desc">Registra por voz sin abrir la app</string>
+    <string name="w_ing_nombre">Mis Gastos · Ingreso</string>
+    <string name="w_gas_nombre">Mis Gastos · Gasto</string>
+    <string name="w_tra_nombre">Mis Gastos · Transferencia</string>
+    <string name="w_accion_desc">Un toque para registrar sin abrir la app</string>
 </resources>

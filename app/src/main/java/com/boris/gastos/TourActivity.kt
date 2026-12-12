@@ -397,7 +397,7 @@ class TourActivity : Activity() {
             "Toca ⚙ → \"Fuentes y tarjetas\" y agrega tus tarjetas: nombre, banco, color, tu tope y apodos para la voz (ej. \"la negra\").",
             "El tope lo decides tú, no tiene que ser el límite del banco. Úsalo para ponerte un máximo de gasto.",
             "Al registrar un gasto, eliges con qué pagaste. El ingreso eliges a qué cuenta entra.",
-            "Con \"⇄ Transferir / pagar\" mueves dinero entre tus cuentas y tarjetas (ej. efectivo → Visa, o Visa → Mastercard). Baja de una y sube en la otra, y no cuenta como gasto. Si pagas de más una tarjeta, verás saldo a favor.",
+            "Con \"⇄ Transferir\" (en la pantalla principal o su widget) mueves dinero entre tus cuentas y tarjetas (ej. efectivo → Visa, o Visa → Mastercard). Baja de una y sube en la otra, y no cuenta como gasto. Si pagas de más una tarjeta, verás saldo a favor.",
             "Toca una fuente en la pantalla principal para ver solo sus gráficos y movimientos."
         )
     }
@@ -527,9 +527,9 @@ class TourActivity : Activity() {
         agregarDemo(cont)
         pasos(
             "Mantén presionado un espacio vacío de tu pantalla de inicio y entra a \"Widgets\" → \"Mis Gastos\". Hay 3:",
-            "💳 \"Mis Gastos\" (2×2): una fuente a la vez (efectivo, tarjeta 1, tarjeta 2…) con su disponible al centro. Cambia con las flechas ‹ ›. Abajo: + ingreso, 🎙 voz y − gasto, sin abrir la app (ya viene seleccionada la fuente que estás viendo).",
+            "💳 \"Mis Gastos\" (2×2): dos páginas que cambias con ‹ ›: el total disponible de tus cuentas de débito y efectivo, y el total de tus tarjetas de crédito. Abajo: + ingreso, 🎙 voz y − gasto.",
             "🎯 \"Mis Gastos · Metas\" (4×1): hasta 4 categorías con lo que te queda de su meta dentro del aro. El color avisa: normal vas bien, naranja ya vas en 80%, rojo te pasaste. Escoge cuáles salen en ⚙ → Categorías y metas.",
-            "🎙 \"Mis Gastos · Asistente\" (1×1): solo el micrófono. Lo tocas y el asistente se abre flotando para registrar por voz.",
+            "➕ ➖ ⇄ 🎙 Widgets de un botón (1×1): Ingreso, Gasto, Transferencia y Asistente. Un toque y registras sin abrir la app.",
             "Toca cualquier gráfico de un widget para abrir la app completa.",
             "Pagos automáticos (en ⚙): Netflix, internet, cuotas… El día que toca te llega una notificación; toca \"Ya se pagó\" y se descuenta solo de su fuente."
         )

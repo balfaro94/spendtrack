@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private lateinit var scroll: ScrollView
     // vistas que señala la guía
     private var gConf: View? = null; private var gMes: View? = null; private var gResumen: View? = null
+    private var gTransfer: View? = null
     private var gIngreso: View? = null; private var gGasto: View? = null; private var gVoz: View? = null
     private var gFuentes: View? = null; private var gAgregarFuente: View? = null; private var gCobrar: View? = null
     private var gCat: View? = null; private var gMov: View? = null
@@ -214,14 +215,15 @@ class MainActivity : Activity() {
             PasoGuia({ gMes }, "Cambiar de mes", "Aquí puedes moverte entre meses con ‹ ›. Toca el nombre del mes para volver al actual."),
             PasoGuia({ gResumen }, "Tu resumen del mes", "Aquí ves tus ingresos (son el 100%), lo que llevas gastado y lo que te queda."),
             PasoGuia({ gIngreso }, "Registrar un ingreso", "Aquí puedes agregar lo que te entra: salario, quincena, una venta… 🧮 El monto también es calculadora: escribe 300+150 y se guarda 450."),
+            PasoGuia({ gTransfer }, "Transferir entre tus cuentas", "Aquí mueves dinero de una cuenta o tarjeta a otra (ej. efectivo → Visa, o pagar una tarjeta). Baja de una y sube en la otra, y no cuenta como gasto."),
             PasoGuia({ gGasto }, "Registrar un gasto", "Aquí puedes anotar un gasto: monto, categoría y con qué pagaste. 🧮 El monto suma y resta solo (ej. 12.50+8-2) y también puedes dividir la cuenta con amigos."),
             PasoGuia({ gVoz }, "Asistente de voz", "Aquí puedes decirlo en vez de escribirlo: \"gasté 10 dólares en efectivo en almuerzo\". Si le falta algo, te pregunta; puedes contestar tocando una opción. Si está hablando, toca el micrófono para interrumpirla."),
-            PasoGuia({ gFuentes }, "Tus fuentes", "Aquí ves cuánto tienes disponible en efectivo y en cada tarjeta. Toca una para ver solo sus gráficos y movimientos. Con \"⇄ Transferir / pagar\" mueves dinero entre ellas sin que cuente como gasto."),
+            PasoGuia({ gFuentes }, "Tus fuentes", "Aquí ves cuánto tienes disponible en efectivo y en cada tarjeta. Toca una para ver solo sus gráficos y movimientos. Con \"⇄ Transferir\" (junto a + Ingreso y + Gasto) mueves dinero entre ellas sin que cuente como gasto."),
             PasoGuia({ gAgregarFuente }, "Agregar tarjetas", "Aquí puedes agregar tus tarjetas de crédito: nombre, banco, color, tu tope de gasto y apodos para la voz."),
             PasoGuia({ gCobrar }, "Por cobrar", "Aquí llevas lo que te deben, ordenado por cobro (ej. \"TV para papá\") con lo que falta y los abonos de cada persona. Puedes hacer un cobro a varios, una cuenta que pagó un amigo, editar, archivar o borrar, y mandar el detalle por WhatsApp."),
             PasoGuia({ gCat }, "Gastos por categoría", "Aquí ves en qué se te va el dinero. Las metas por categoría aparecen justo debajo."),
             PasoGuia({ gMov }, "Movimientos", "Aquí está todo lo que registraste en el mes. Toca uno para editarlo o borrarlo."),
-            PasoGuia({ null }, "Agrega los widgets 📱", "Mantén presionada tu pantalla de inicio → Widgets → Mis Gastos. Hay 3:\n\n💳 Mis Gastos (2×2): el disponible de cada fuente, una a la vez con ‹ ›, y botones de + ingreso, 🎙 voz y − gasto.\n\n🎯 Metas (4×1): lo que te queda de la meta de hasta 4 categorías.\n\n🎙 Asistente (1×1): un toque y registras por voz sin abrir la app.")
+            PasoGuia({ null }, "Agrega los widgets 📱", "Mantén presionada tu pantalla de inicio → Widgets → Mis Gastos:\n\n💳 Mis Gastos (2×2): total de débito y efectivo, y total de tarjetas de crédito (cambia con ‹ ›).\n\n🎯 Metas (4×1): lo que te queda de la meta de hasta 4 categorías.\n\n➕ ➖ ⇄ 🎙 (1×1): un botón para ingreso, gasto, transferencia o el asistente de voz, sin abrir la app.")
         )
         val contenido = findViewById<android.widget.FrameLayout>(android.R.id.content)
         val guia = GuiaOverlay(this, pasos, { v, listo ->
@@ -408,9 +410,15 @@ class MainActivity : Activity() {
         val bGas = boton("+ Gasto", 0xFFC62828.toInt())
         gGasto = bGas
         bGas.setOnClickListener { Dialogos.agregar(this, "gasto", mes) { if (it) render() } }
-        val lp1 = LinearLayout.LayoutParams(0, dp(50), 1f); lp1.marginEnd = dp(6)
-        val lp2 = LinearLayout.LayoutParams(0, dp(50), 1f); lp2.marginStart = dp(6)
+        val bTra = boton("⇄ Transferir", 0xFF00897B.toInt())
+        bTra.setOnClickListener { Dialogos.agregar(this, "pago", mes) { if (it) render() } }
+        bIng.textSize = 14f; bGas.textSize = 14f; bTra.textSize = 14f
+        val lp1 = LinearLayout.LayoutParams(0, dp(50), 1f); lp1.marginEnd = dp(4)
+        val lp3 = LinearLayout.LayoutParams(0, dp(50), 1f); lp3.marginStart = dp(4); lp3.marginEnd = dp(4)
+        val lp2 = LinearLayout.LayoutParams(0, dp(50), 1f); lp2.marginStart = dp(4)
         bots.addView(bIng, lp1)
+        bots.addView(bTra, lp3)
+        gTransfer = bTra
         bots.addView(bGas, lp2)
         root.addView(bots)
         val bVoz = boton("🎤  Dímelo por voz", Ui.ACENTO)
@@ -432,18 +440,11 @@ class MainActivity : Activity() {
         fb.orientation = LinearLayout.HORIZONTAL
         val lpFb = LinearLayout.LayoutParams(MATCH, WRAP); lpFb.topMargin = dp(10)
         fb.layoutParams = lpFb
-        if (fuentes.size > 1) {
-            val bPago = boton("⇄ Transferir / pagar", 0xFF1565C0.toInt())
-            bPago.textSize = 14f
-            bPago.setOnClickListener { Dialogos.agregar(this, "pago", mes) { if (it) render() } }
-            val lpP = LinearLayout.LayoutParams(0, dp(44), 1f); lpP.marginEnd = dp(6)
-            fb.addView(bPago, lpP)
-        }
         val bAdm = boton("+ Tarjeta / cuenta", Ui.PISTA)
         gAgregarFuente = bAdm
         bAdm.textSize = 14f
         bAdm.setOnClickListener { startActivity(android.content.Intent(this, FuentesActivity::class.java)) }
-        val lpA = LinearLayout.LayoutParams(0, dp(44), 1f); lpA.marginStart = dp(6)
+        val lpA = LinearLayout.LayoutParams(0, dp(44), 1f)
         fb.addView(bAdm, lpA)
         fCard.addView(fb)
         root.addView(fCard)

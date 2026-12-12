@@ -25,7 +25,7 @@ class GastosWidget : AppWidgetProvider() {
         if (delta != 0) {
             val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                val n = Fuentes.lista(context).size
+                val n = if (Fuentes.lista(context).any { it.esCredito }) 2 else 1
                 if (n > 0) {
                     val nuevo = ((pagina(context, id) + delta) % n + n) % n
                     guardarPagina(context, id, nuevo)
@@ -76,38 +76,47 @@ class GastosWidget : AppWidgetProvider() {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_gastos)
             val fuentes = Fuentes.lista(ctx)
             val todos = Store.all(ctx)
+            val cuentas = fuentes.filter { !it.esCredito }
+            val tarjetas = fuentes.filter { it.esCredito }
+            val nPag = if (tarjetas.isEmpty()) 1 else 2
             var p = pagina(ctx, id)
-            if (fuentes.isNotEmpty() && p >= fuentes.size) { p = 0; guardarPagina(ctx, id, 0) }
-            val f = fuentes.getOrNull(p)
+            if (p >= nPag) { p = 0; guardarPagina(ctx, id, 0) }
 
-            if (f != null) {
-                val disp = Fuentes.disponible(f, todos)
-                val valores: List<Float>
-                val colores: List<Int>
-                val linea: String
-                if (f.esCredito) {
-                    val usado = Fuentes.usado(f, todos)
-                    val u = usado.coerceAtLeast(0.0)
-                    if (f.limite <= 0 || u >= f.limite) { valores = listOf(1f); colores = listOf(Ui.ROJO) }
-                    else { valores = listOf(u.toFloat(), (f.limite - u).toFloat()); colores = listOf(Ui.ROJO, f.color) }
-                    linea = if (usado < 0) "Saldo a favor ${Fmt.money(-usado)}"
-                    else "Usado ${Fmt.money(usado)} de ${Fmt.money(f.limite)}"
-                } else {
-                    val entr = Fuentes.entradas(f, todos)
-                    val sal = entr - disp
-                    if (entr <= 0) { valores = if (sal > 0) listOf(1f) else emptyList(); colores = if (sal > 0) listOf(Ui.ROJO) else emptyList() }
-                    else if (sal >= entr) { valores = listOf(1f); colores = listOf(Ui.ROJO) }
-                    else { valores = listOf(sal.toFloat().coerceAtLeast(0f), (entr - sal).toFloat()); colores = listOf(Ui.ROJO, f.color) }
-                    val pct = if (entr > 0) (disp / entr * 100).roundToInt() else 0
-                    linea = if (entr > 0) "Te queda el $pct% de lo que entró" else "Sin ingresos registrados"
-                }
-                rv.setImageViewBitmap(R.id.w_chart, Draw.bitmapDona(valores, colores, Fmt.money(disp), "disponible", 300))
-                rv.setTextViewText(R.id.w_titulo, f.etiqueta())
-                rv.setTextColor(R.id.w_titulo, f.color)
-                rv.setTextViewText(R.id.w_linea, linea)
-                rv.setTextColor(R.id.w_linea, if (disp < 0) Ui.ROJO else Ui.SUB)
-                rv.setTextViewText(R.id.w_puntos, fuentes.indices.joinToString(" ") { if (it == p) "●" else "○" })
+            val valores: List<Float>
+            val colores: List<Int>
+            val linea: String
+            val disp: Double
+            val titulo: String
+            if (p == 0) {
+                // Total de débito y efectivo
+                disp = cuentas.sumOf { Fuentes.disponible(it, todos) }
+                val entr = cuentas.sumOf { f -> Fuentes.entradas(f, todos) + todos.filter { it.tipo == "pago" && it.destino == f.id }.sumOf { it.monto } }
+                val sal = (entr - disp).coerceAtLeast(0.0)
+                if (entr <= 0) { valores = if (sal > 0) listOf(1f) else emptyList(); colores = if (sal > 0) listOf(Ui.ROJO) else emptyList() }
+                else if (sal >= entr) { valores = listOf(1f); colores = listOf(Ui.ROJO) }
+                else { valores = listOf(sal.toFloat(), (entr - sal).toFloat()); colores = listOf(Ui.ROJO, Ui.VERDE) }
+                titulo = "💵 Débito y efectivo"
+                linea = if (cuentas.size == 1) cuentas[0].etiqueta() else "${cuentas.size} cuentas sumadas"
+            } else {
+                // Total de tarjetas de crédito
+                disp = tarjetas.sumOf { Fuentes.disponible(it, todos) }
+                val lim = tarjetas.sumOf { it.limite }
+                val u = tarjetas.sumOf { Fuentes.usado(it, todos).coerceAtLeast(0.0) }
+                if (lim <= 0 || u >= lim) { valores = listOf(1f); colores = listOf(Ui.ROJO) }
+                else { valores = listOf(u.toFloat(), (lim - u).toFloat()); colores = listOf(Ui.ROJO, 0xFF42A5F5.toInt()) }
+                titulo = "💳 Tarjetas de crédito"
+                linea = "Usado ${Fmt.money(u)} de ${Fmt.money(lim)}"
             }
+            rv.setImageViewBitmap(R.id.w_chart, Draw.bitmapDona(valores, colores, Fmt.money(disp), "disponible", 300))
+            rv.setTextViewText(R.id.w_titulo, titulo)
+            rv.setTextColor(R.id.w_titulo, Ui.TXT)
+            rv.setTextViewText(R.id.w_linea, linea)
+            rv.setTextColor(R.id.w_linea, if (disp < 0) Ui.ROJO else Ui.SUB)
+            rv.setTextViewText(R.id.w_puntos, if (nPag == 1) "" else if (p == 0) "● ○" else "○ ●")
+            val vis = if (nPag == 1) android.view.View.INVISIBLE else android.view.View.VISIBLE
+            rv.setViewVisibility(R.id.w_prev, vis)
+            rv.setViewVisibility(R.id.w_next, vis)
+            val f: Fuente? = if (p == 0) cuentas.firstOrNull() else null
 
             rv.setOnClickPendingIntent(R.id.w_prev, flecha(ctx, id, ACCION_PREV, id * 10 + 4))
             rv.setOnClickPendingIntent(R.id.w_next, flecha(ctx, id, ACCION_NEXT, id * 10 + 5))
@@ -121,7 +130,7 @@ class GastosWidget : AppWidgetProvider() {
             val add = Intent(ctx, QuickAddActivity::class.java)
             add.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             add.putExtra("tipo", "gasto")
-            add.putExtra("fuente", f?.id ?: "")
+            add.putExtra("fuente", if (p == 0) (f?.id ?: "") else (tarjetas.firstOrNull()?.id ?: ""))
             rv.setOnClickPendingIntent(R.id.w_add, PendingIntent.getActivity(ctx, id * 10 + 1, add, flags))
 
             val ing = Intent(ctx, QuickAddActivity::class.java)

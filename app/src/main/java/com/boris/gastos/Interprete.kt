@@ -139,6 +139,22 @@ object Interprete {
         return null
     }
 
+    /**
+     * Para transferencias: "de efectivo a la negra" → (origen, destino).
+     * Busca la fuente que sigue a "de/desde" y la que sigue a "a/al/hacia".
+     */
+    fun origenDestino(texto: String, fuentes: List<Fuente>): Pair<Fuente?, Fuente?> {
+        val t = " " + norm(texto) + " "
+        val mDest = Regex(" (?:a la|a mi|al|a|hacia la|hacia mi|hacia) ").findAll(t).lastOrNull()
+        val parteDest = if (mDest != null) t.substring(mDest.range.last) else ""
+        val antes = if (mDest != null) t.substring(0, mDest.range.first + 1) else t
+        val mOrig = Regex(" (?:desde la|desde mi|desde|de la|de mi|del|de) ").findAll(antes).lastOrNull()
+        val parteOrig = if (mOrig != null) antes.substring(mOrig.range.last) else ""
+        val destino = if (parteDest.isNotBlank()) fuente(parteDest, fuentes)?.first else null
+        val origen = if (parteOrig.isNotBlank()) fuente(parteOrig, fuentes)?.first else null
+        return Pair(origen, if (destino?.id == origen?.id) null else destino)
+    }
+
     // ---------- categorías ----------
     private val PALABRAS_BASE = mapOf(
         "comida" to listOf("comida", "almuerzo", "almorzar", "cena", "cenar", "desayuno", "pupusas", "restaurante", "cafe", "pizza", "hamburguesa", "pollo", "antojo"),

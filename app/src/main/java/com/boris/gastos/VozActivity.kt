@@ -389,7 +389,7 @@ class VozActivity : Activity() {
                 val op = Interprete.opcion(texto, 3)
                 b.tipo = when {
                     t.contains("ingreso") || t.contains("me pagaron") || t.contains("entro") -> "ingreso"
-                    t.contains("tarjeta") && t.contains("pago") -> "pago"
+                    t.contains("transferencia") || (t.contains("tarjeta") && t.contains("pago")) -> "pago"
                     t.contains("gasto") || t.contains("egreso") -> "gasto"
                     op != null -> listOf("gasto", "ingreso", "pago")[op]
                     else -> Interprete.tipo(texto, fs)
@@ -398,13 +398,12 @@ class VozActivity : Activity() {
             }
             "monto" -> b.monto = Interprete.monto(texto)?.first
             "fuente" -> {
-                val ops = opcionesFuente(b.tipo == "gasto")
+                val ops = if (b.tipo == "pago") fs.filter { it.id != b.destino?.id } else opcionesFuente(b.tipo == "gasto")
                 b.fuente = Interprete.opcion(texto, ops.size)?.let { ops[it] }
                     ?: Interprete.fuente(texto, fs, soloCuentas = b.tipo != "gasto")?.first
             }
             "destino" -> {
-                val ops = fs.filter { it.esCredito }
-                b.destino = Interprete.opcion(texto, ops.size)?.let { ops[it] } ?: Interprete.fuente(texto, fs, soloCredito = true)?.first
+                b.destino = Interprete.opcion(texto, fs.size)?.let { fs[it] } ?: Interprete.fuente(texto, fs)?.first
             }
             "categoria" -> b.cat = Interprete.opcion(texto, cats.size)?.let { cats[it] }
                 ?: Interprete.categoria(texto, cats) ?: cats.firstOrNull { Interprete.norm(texto).contains(Interprete.norm(it.nombre)) }
@@ -446,11 +445,11 @@ class VozActivity : Activity() {
         var termFuente: String? = null
         when (b.tipo) {
             "pago" -> {
-                val d = Interprete.fuente(texto, fs, soloCredito = true)
-                if (b.destino == null) { b.destino = d?.first }
-                termFuente = d?.second
-                val desde = Interprete.fuente(texto.replace(d?.second ?: "\u0000", " "), fs, soloCuentas = true)
-                if (b.fuente == null) b.fuente = desde?.first
+                // Transferencia: "transferí 50 de efectivo a la negra"
+                val (o, d) = Interprete.origenDestino(texto, fs)
+                if (b.destino == null) b.destino = d ?: Interprete.fuente(texto, fs, soloCredito = true)?.first
+                if (b.fuente == null) b.fuente = o?.takeIf { it.id != b.destino?.id }
+                termFuente = null
             }
             "ingreso" -> {
                 val f = Interprete.fuente(texto, fs, soloCuentas = true)
@@ -480,7 +479,7 @@ class VozActivity : Activity() {
     private fun siguiente() {
         val cats = Categorias.lista(this)
         when (b.tipo) {
-            null -> preguntaMenu("tipo", "¿Qué fue?", listOf("Gasto", "Ingreso", "Pago de tarjeta"))
+            null -> preguntaMenu("tipo", "¿Qué fue?", listOf("Gasto", "Ingreso", "Transferencia entre mis cuentas"))
             "gasto" -> when {
                 b.monto == null -> pregunta("monto", "¿Cuánto gastaste?")
                 b.fuente == null -> preguntaMenu("fuente", "¿Con qué pagaste?", opcionesFuente(true).map { it.nombre })
@@ -490,11 +489,11 @@ class VozActivity : Activity() {
                 else -> confirmar()
             }
             "pago" -> {
-                if (b.fuente == null) b.fuente = cuentaEfectivo()
                 when {
-                    fuentes().none { it.esCredito } -> { esperando = null; decir("No tienes tarjetas de crédito registradas. Agrégalas en Fuentes y tarjetas.", preguntar = false) }
-                    b.destino == null -> preguntaMenu("destino", "¿A qué tarjeta le pagaste?", fuentes().filter { it.esCredito }.map { it.nombre })
-                    b.monto == null -> pregunta("monto", "¿Cuánto le pagaste a ${b.destino?.nombre}?")
+                    fuentes().size < 2 -> { esperando = null; decir("Para transferir necesitas al menos dos cuentas o tarjetas. Agrégalas en Fuentes y tarjetas.", preguntar = false) }
+                    b.destino == null -> preguntaMenu("destino", "¿A dónde va el dinero?", fuentes().map { it.nombre })
+                    b.fuente == null -> preguntaMenu("fuente", "¿De dónde sale?", fuentes().filter { it.id != b.destino?.id }.map { it.nombre })
+                    b.monto == null -> pregunta("monto", "¿Cuánto transferiste a ${b.destino?.nombre}?")
                     else -> confirmar()
                 }
             }
@@ -523,7 +522,7 @@ class VozActivity : Activity() {
             "nota" -> pregunta("nota", "¿Cuál es la nota correcta?")
             "monto" -> pregunta("monto", "¿Cuál es el monto correcto?")
             "categoria" -> preguntaMenu("categoria", "¿En qué categoría va?", cats.map { it.nombre })
-            else -> if (b.tipo == "pago") preguntaMenu("destino", "¿A qué tarjeta?", fuentes().filter { it.esCredito }.map { it.nombre })
+            else -> if (b.tipo == "pago") preguntaMenu("destino", "¿A dónde va el dinero?", fuentes().map { it.nombre })
             else preguntaMenu("fuente", "¿Con qué fue?", opcionesFuente(b.tipo == "gasto").map { it.nombre })
         }
     }
@@ -535,7 +534,10 @@ class VozActivity : Activity() {
         if (campo == "nota") { b.nota = valor.ifEmpty { texto.trim() }.replaceFirstChar { it.uppercase() }; algo = true }
         else {
             Interprete.monto(fuente)?.let { b.monto = it.first; algo = true }
-            if (b.tipo == "pago") Interprete.fuente(fuente, fs, soloCredito = true)?.let { b.destino = it.first; algo = true }
+            if (b.tipo == "pago") Interprete.origenDestino(fuente, fs).let { (o, d) ->
+                if (d != null) { b.destino = d; algo = true }
+                if (o != null) { b.fuente = o; algo = true }
+            }
             else Interprete.fuente(fuente, fs, soloCuentas = b.tipo != "gasto")?.let { b.fuente = it.first; algo = true }
             if (b.tipo == "gasto") Interprete.categoria(fuente, cats)?.let { if (campo == "categoria" || it != b.cat) { b.cat = it; algo = true } }
         }
@@ -650,7 +652,7 @@ class VozActivity : Activity() {
         val m = Fmt.money(b.monto ?: 0.0)
         val s = when (b.tipo) {
             "gasto" -> "Gasto de $m con ${b.fuente?.nombre}, en ${b.cat?.nombre}" + (if (!b.nota.isNullOrEmpty()) ": ${b.nota}" else "") + ". ¿Lo guardo?"
-            "pago" -> "Pago de $m a ${b.destino?.nombre}, desde ${b.fuente?.nombre ?: "otra cuenta"}. ¿Lo guardo?"
+            "pago" -> "Transferencia de $m de ${b.fuente?.nombre ?: "otra cuenta"} a ${b.destino?.nombre}. No cuenta como gasto. ¿La guardo?"
             else -> if (b.deudor != null) "Abono de ${b.deudor?.nombre} por $m a ${b.fuente?.nombre}. Le quedaría debiendo ${Fmt.money((b.deudor!!.pendiente - (b.monto ?: 0.0)).coerceAtLeast(0.0))}. ¿Lo guardo?"
             else "Ingreso de $m a ${b.fuente?.nombre}" + (if (!b.nota.isNullOrEmpty()) ": ${b.nota}" else "") + ". ¿Lo guardo?"
         }
