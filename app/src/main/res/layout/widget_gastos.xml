@@ -115,6 +115,22 @@
             android:layout_weight="1">
 
             <ImageView
+                android:id="@+id/w_transfer"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center_horizontal"
+                android:background="@drawable/btn_verde"
+                android:contentDescription="Transferir"
+                android:padding="6dp"
+                android:src="@drawable/ic_transfer" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageView
                 android:id="@+id/w_voz"
                 android:layout_width="28dp"
                 android:layout_height="28dp"

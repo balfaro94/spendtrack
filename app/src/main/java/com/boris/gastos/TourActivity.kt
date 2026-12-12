@@ -529,7 +529,7 @@ class TourActivity : Activity() {
         agregarDemo(cont)
         pasos(
             "Mantén presionado un espacio vacío de tu pantalla de inicio y entra a \"Widgets\" → \"Mis Gastos\". Hay 3:",
-            "💳 \"Mis Gastos\" (2×2): dos páginas que cambias con ‹ ›: el total disponible de tus cuentas de débito y efectivo, y el total de tus tarjetas de crédito. Abajo: + ingreso, 🎙 voz y − gasto.",
+            "💳 \"Mis Gastos\" (2×2): dos páginas que cambias con ‹ ›: el total disponible de tus cuentas de débito y efectivo, y el total de tus tarjetas de crédito. Abajo: + ingreso, ⇄ transferencia, 🎙 voz y − gasto.",
             "🎯 \"Mis Gastos · Metas\" (4×1): hasta 4 categorías con lo que te queda de su meta dentro del aro. El color avisa: normal vas bien, naranja ya vas en 80%, rojo te pasaste. Escoge cuáles salen en ⚙ → Categorías y metas.",
             "➕ ➖ ⇄ 🎙 Widgets de un botón (1×1): Ingreso, Gasto, Transferencia y Asistente. Un toque y registras sin abrir la app.",
             "🎛 \"Mis Gastos · Panel\" (4×1): los cuatro botones juntos en un solo widget, como un panel de control.",
