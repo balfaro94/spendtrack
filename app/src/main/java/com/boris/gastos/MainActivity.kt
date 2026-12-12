@@ -42,7 +42,7 @@ class MainActivity : Activity() {
             startActivity(android.content.Intent(this, ActivacionActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             finish(); return
         }
-        if (savedInstanceState == null) Modo.practica = false   // siempre arranca en la cuenta real
+        if (savedInstanceState == null) { Modo.practica = false; Modo.reiniciarPractica(this) }   // siempre arranca en la cuenta real
         Categorias.lista(this) // primera vez: prepara categorías y migra datos viejos
         Ui.ventana(this)
         scroll = ScrollView(this)
@@ -214,7 +214,7 @@ class MainActivity : Activity() {
         val pasos = listOf(
             PasoGuia({ null }, "¡Bienvenido a Mis Gastos! 👋", "Te muestro dónde está cada cosa. Toca Siguiente para ver el recorrido."),
             PasoGuia({ gConf }, "Configuración", "Aquí puedes cambiar el tema (oscuro, claro, automático o rosa), tu nombre, tus categorías y metas, tarjetas, pagos automáticos, respaldo y volver a ver esta guía."),
-            PasoGuia({ gModo }, "Real o práctica", "Aquí cambias entre tu cuenta real y el modo práctica: una copia aparte para aprender a usar la app o simular sin tocar tus datos. Siempre abre en Real."),
+            PasoGuia({ gModo }, "Real o práctica", "Aquí cambias a Práctica: entra con una copia de tu cuenta real para simular lo que quieras. Al volver a Real se borra todo lo de práctica y tus datos quedan intactos."),
             PasoGuia({ gMes }, "Cambiar de mes", "Aquí puedes moverte entre meses con ‹ ›. Toca el nombre del mes para volver al actual."),
             PasoGuia({ gResumen }, "Tu resumen del mes", "Aquí ves tus ingresos (son el 100%), lo que llevas gastado y lo que te queda."),
             PasoGuia({ gIngreso }, "Registrar un ingreso", "Aquí puedes agregar lo que te entra: salario, quincena, una venta… 🧮 El monto también es calculadora: escribe 300+150 y se guarda 450."),
@@ -269,26 +269,18 @@ class MainActivity : Activity() {
         return c
     }
 
+    /** Práctica = copia de tu cuenta real en ese momento; al salir se borra, no guarda nada. */
     private fun cambiarModo() {
         if (Modo.practica) {
             Modo.practica = false
-            android.widget.Toast.makeText(this, "Volviste a tu cuenta real", android.widget.Toast.LENGTH_SHORT).show()
-            render()
-            return
+            Modo.reiniciarPractica(this)
+            android.widget.Toast.makeText(this, "Volviste a tu cuenta real. Lo de práctica se borró.", android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            Modo.copiarReal(this)
+            Modo.practica = true
+            android.widget.Toast.makeText(this, "🧪 Práctica con una copia de tu cuenta real", android.widget.Toast.LENGTH_SHORT).show()
         }
-        Modo.practica = true
-        if (Modo.practicaVacia(this)) elegirInicioPractica() else render()
-    }
-
-    private fun elegirInicioPractica() {
-        AlertDialog.Builder(this, Ui.temaDialogo)
-            .setTitle("🧪 Modo práctica")
-            .setMessage("Aquí puedes probar la app o simular sin tocar tu cuenta real. ¿Cómo quieres empezar?")
-            .setPositiveButton("Datos de ejemplo") { _, _ -> Modo.cargarEjemplo(this); render() }
-            .setNeutralButton("Copiar mis datos reales") { _, _ -> Modo.copiarReal(this); render() }
-            .setNegativeButton("Vacío") { _, _ -> Modo.reiniciarPractica(this); render() }
-            .setOnCancelListener { render() }
-            .show()
+        render()
     }
 
     private fun verPrestamo(m: Movimiento) {
@@ -407,10 +399,10 @@ class MainActivity : Activity() {
             av.background = g
             av.orientation = LinearLayout.HORIZONTAL
             av.gravity = Gravity.CENTER_VERTICAL
-            av.addView(texto("🧪 Modo práctica: nada de lo que hagas aquí toca tu cuenta real.", 13f, Ui.TXT), peso())
-            val r = texto("Reiniciar", 13f, 0xFFFFA726.toInt(), true)
+            av.addView(texto("🧪 Práctica: es una copia de tu cuenta. Al volver a Real se borra y nada de esto se guarda.", 13f, Ui.TXT), peso())
+            val r = texto("Empezar de nuevo", 13f, 0xFFFFA726.toInt(), true)
             r.setPadding(dp(10), dp(6), dp(4), dp(6))
-            r.setOnClickListener { elegirInicioPractica() }
+            r.setOnClickListener { Modo.copiarReal(this); render() }
             av.addView(r)
             root.addView(av)
         }
