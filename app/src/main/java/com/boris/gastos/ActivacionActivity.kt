@@ -214,6 +214,13 @@ class AdminActivity : Activity() {
         val lpE = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lpE.topMargin = dp(20)
         root.addView(entrada, lpE)
+        fun botonAdmin(t: String, color: Int): Button {
+            val b = Button(this)
+            b.text = t; b.isAllCaps = false; b.setTextColor(Ui.BLANCO)
+            val g = GradientDrawable(); g.setColor(color); g.cornerRadius = dp(12).toFloat()
+            b.background = g
+            return b
+        }
         val pegarA = botonAdmin("📋  Pegar lo que te mandaron", 0xFF37474F.toInt())
         pegarA.setOnClickListener {
             val clip = (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
@@ -230,13 +237,6 @@ class AdminActivity : Activity() {
         resultado.setPadding(0, dp(20), 0, dp(10))
         root.addView(resultado, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        fun botonAdmin(t: String, color: Int): Button {
-            val b = Button(this)
-            b.text = t; b.isAllCaps = false; b.setTextColor(Ui.BLANCO)
-            val g = GradientDrawable(); g.setColor(color); g.cornerRadius = dp(12).toFloat()
-            b.background = g
-            return b
-        }
         val enviar = botonAdmin("1. Enviar mensaje", 0xFF25D366.toInt())
         enviar.isEnabled = false
         root.addView(enviar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)))
