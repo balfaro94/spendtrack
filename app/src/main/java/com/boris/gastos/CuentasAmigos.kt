@@ -23,7 +23,7 @@ object CuentasAmigos {
     private const val KEY = "cuentasAmigos"
 
     fun lista(ctx: Context): List<CuentaAmigo> {
-        val s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]") ?: "[]"
+        val s = Modo.datos(ctx).getString(KEY, "[]") ?: "[]"
         val arr = JSONArray(s)
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
@@ -45,7 +45,7 @@ object CuentasAmigos {
             o.put("partes", ps)
             arr.put(o)
         }
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+        Modo.datos(ctx).edit().putString(KEY, arr.toString()).apply()
     }
 
     fun agregar(ctx: Context, c: CuentaAmigo) = guardar(ctx, lista(ctx) + c)

@@ -46,7 +46,7 @@ object Categorias {
     )
 
     fun lista(ctx: Context): List<Categoria> {
-        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = Modo.datos(ctx)
         val s = prefs.getString(KEY, null) ?: return inicializar(ctx)
         val arr = JSONArray(s)
         val out = mutableListOf<Categoria>()
@@ -66,7 +66,7 @@ object Categorias {
             o.put("nombre", c.nombre); o.put("color", c.color); o.put("notaObligatoria", c.notaObligatoria); o.put("meta", c.meta); o.put("enWidget", c.enWidget); o.put("palabras", c.palabras)
             arr.put(o)
         }
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+        Modo.datos(ctx).edit().putString(KEY, arr.toString()).apply()
         MetasWidget.refresh(ctx)
     }
 

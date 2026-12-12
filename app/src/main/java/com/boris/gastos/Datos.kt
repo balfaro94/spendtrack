@@ -23,7 +23,7 @@ object Store {
     private const val KEY = "movimientos"
 
     fun all(ctx: Context): MutableList<Movimiento> {
-        val s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]") ?: "[]"
+        val s = Modo.datos(ctx).getString(KEY, "[]") ?: "[]"
         val arr = JSONArray(s)
         val out = mutableListOf<Movimiento>()
         for (i in 0 until arr.length()) {
@@ -48,7 +48,7 @@ object Store {
             o.put("fuente", m.fuente); o.put("destino", m.destino)
             arr.put(o)
         }
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+        Modo.datos(ctx).edit().putString(KEY, arr.toString()).apply()
         GastosWidget.refresh(ctx)
     }
 

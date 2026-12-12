@@ -473,6 +473,7 @@ class TourActivity : Activity() {
         pasos(
             "En ⚙ Configuración → Tema eliges Oscuro, Claro, Automático (claro de día, oscuro de noche) o Rosa pastel.",
             "En ⚙ → Tu nombre cambias cómo te saluda la app y cómo sales en los mensajes de cuentas.",
+            "🧪 Arriba, el interruptor Real | Práctica: en Práctica tienes una copia aparte para aprender o simular (con datos de ejemplo, una copia de tus datos o vacía). Nada de eso toca tu cuenta real.",
             "En ⚙ → Respaldo guardas tus datos en el teléfono, a mano o automático, para no perderlos.",
             "Cada domingo te llega el resumen de tu semana (cuánto gastaste y en qué) y el aviso de cobros pendientes. Lo apagas en ⚙ → Avisos de los domingos.",
             "Pagos automáticos (internet, luz, seguros…): te avisa el día que toca y con un toque se descuenta de su fuente."

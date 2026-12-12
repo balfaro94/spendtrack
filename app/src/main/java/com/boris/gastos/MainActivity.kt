@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     // vistas que señala la guía
     private var gConf: View? = null; private var gMes: View? = null; private var gResumen: View? = null
     private var gTransfer: View? = null
+    private var gModo: View? = null
     private var gIngreso: View? = null; private var gGasto: View? = null; private var gVoz: View? = null
     private var gFuentes: View? = null; private var gAgregarFuente: View? = null; private var gCobrar: View? = null
     private var gCat: View? = null; private var gMov: View? = null
@@ -41,6 +42,7 @@ class MainActivity : Activity() {
             startActivity(android.content.Intent(this, ActivacionActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             finish(); return
         }
+        if (savedInstanceState == null) Modo.practica = false   // siempre arranca en la cuenta real
         Categorias.lista(this) // primera vez: prepara categorías y migra datos viejos
         Ui.ventana(this)
         scroll = ScrollView(this)
@@ -212,6 +214,7 @@ class MainActivity : Activity() {
         val pasos = listOf(
             PasoGuia({ null }, "¡Bienvenido a Mis Gastos! 👋", "Te muestro dónde está cada cosa. Toca Siguiente para ver el recorrido."),
             PasoGuia({ gConf }, "Configuración", "Aquí puedes cambiar el tema (oscuro, claro, automático o rosa), tu nombre, tus categorías y metas, tarjetas, pagos automáticos, respaldo y volver a ver esta guía."),
+            PasoGuia({ gModo }, "Real o práctica", "Aquí cambias entre tu cuenta real y el modo práctica: una copia aparte para aprender a usar la app o simular sin tocar tus datos. Siempre abre en Real."),
             PasoGuia({ gMes }, "Cambiar de mes", "Aquí puedes moverte entre meses con ‹ ›. Toca el nombre del mes para volver al actual."),
             PasoGuia({ gResumen }, "Tu resumen del mes", "Aquí ves tus ingresos (son el 100%), lo que llevas gastado y lo que te queda."),
             PasoGuia({ gIngreso }, "Registrar un ingreso", "Aquí puedes agregar lo que te entra: salario, quincena, una venta… 🧮 El monto también es calculadora: escribe 300+150 y se guarda 450."),
@@ -241,6 +244,51 @@ class MainActivity : Activity() {
         contenido.addView(guia, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT))
         guia.post { guia.empezar() }
+    }
+
+    /** Interruptor Real | Práctica junto al saludo. */
+    private fun interruptorModo(): LinearLayout {
+        val c = LinearLayout(this)
+        c.orientation = LinearLayout.HORIZONTAL
+        val fondo = GradientDrawable(); fondo.setColor(Ui.CARD); fondo.cornerRadius = dp(18).toFloat()
+        c.background = fondo
+        c.setPadding(dp(3), dp(3), dp(3), dp(3))
+        for ((etq, esPractica) in listOf("Real" to false, "Práctica" to true)) {
+            val t = texto(etq, 12f, if (Modo.practica == esPractica) Ui.BLANCO else Ui.SUB, true)
+            t.gravity = Gravity.CENTER
+            t.setPadding(dp(10), 0, dp(10), 0)
+            if (Modo.practica == esPractica) {
+                val g = GradientDrawable()
+                g.setColor(if (esPractica) 0xFFFFA726.toInt() else Ui.ACENTO)
+                g.cornerRadius = dp(15).toFloat()
+                t.background = g
+            }
+            c.addView(t, LinearLayout.LayoutParams(WRAP, MATCH))
+        }
+        c.setOnClickListener { cambiarModo() }
+        return c
+    }
+
+    private fun cambiarModo() {
+        if (Modo.practica) {
+            Modo.practica = false
+            android.widget.Toast.makeText(this, "Volviste a tu cuenta real", android.widget.Toast.LENGTH_SHORT).show()
+            render()
+            return
+        }
+        Modo.practica = true
+        if (Modo.practicaVacia(this)) elegirInicioPractica() else render()
+    }
+
+    private fun elegirInicioPractica() {
+        AlertDialog.Builder(this, Ui.temaDialogo)
+            .setTitle("🧪 Modo práctica")
+            .setMessage("Aquí puedes probar la app o simular sin tocar tu cuenta real. ¿Cómo quieres empezar?")
+            .setPositiveButton("Datos de ejemplo") { _, _ -> Modo.cargarEjemplo(this); render() }
+            .setNeutralButton("Copiar mis datos reales") { _, _ -> Modo.copiarReal(this); render() }
+            .setNegativeButton("Vacío") { _, _ -> Modo.reiniciarPractica(this); render() }
+            .setOnCancelListener { render() }
+            .show()
     }
 
     private fun verPrestamo(m: Movimiento) {
@@ -342,6 +390,9 @@ class MainActivity : Activity() {
         cab.gravity = Gravity.CENTER_VERTICAL
         val nombre = getSharedPreferences("gastos", MODE_PRIVATE).getString("miNombre", "") ?: ""
         cab.addView(texto(if (nombre.isBlank()) "Mis Gastos" else "Hola, ${nombre.split(" ")[0]} 👋", 24f, Ui.TXT, true), peso())
+        val modo = interruptorModo()
+        gModo = modo
+        cab.addView(modo, LinearLayout.LayoutParams(WRAP, dp(36)).apply { marginEnd = dp(8) })
         val bConf = boton("⚙", Ui.CARD)
         gConf = bConf
         bConf.textSize = 22f
@@ -350,6 +401,19 @@ class MainActivity : Activity() {
         bConf.setOnClickListener { startActivity(android.content.Intent(this, ConfigActivity::class.java)) }
         cab.addView(bConf, LinearLayout.LayoutParams(dp(48), dp(48)))
         root.addView(cab)
+        if (Modo.practica) {
+            val av = tarjeta()
+            val g = GradientDrawable(); g.setColor(0x33FFA726); g.setStroke(dp(1), 0xFFFFA726.toInt()); g.cornerRadius = dp(14).toFloat()
+            av.background = g
+            av.orientation = LinearLayout.HORIZONTAL
+            av.gravity = Gravity.CENTER_VERTICAL
+            av.addView(texto("🧪 Modo práctica: nada de lo que hagas aquí toca tu cuenta real.", 13f, Ui.TXT), peso())
+            val r = texto("Reiniciar", 13f, 0xFFFFA726.toInt(), true)
+            r.setPadding(dp(10), dp(6), dp(4), dp(6))
+            r.setOnClickListener { elegirInicioPractica() }
+            av.addView(r)
+            root.addView(av)
+        }
 
         // Selector de mes
         val fila = LinearLayout(this)

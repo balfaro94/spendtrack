@@ -46,6 +46,7 @@ class VozActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra("desdeWidget", false)) Modo.practica = false
         if (!Licencia.activada(this)) {
             startActivity(android.content.Intent(this, ActivacionActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             finish(); return

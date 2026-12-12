@@ -32,7 +32,7 @@ object PagosAuto {
     const val ACCION_PAGADO = "com.boris.gastos.PAGO_HECHO"
 
     fun lista(ctx: Context): List<PagoAuto> {
-        val s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]") ?: "[]"
+        val s = Modo.datos(ctx).getString(KEY, "[]") ?: "[]"
         val arr = JSONArray(s)
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
@@ -51,7 +51,7 @@ object PagosAuto {
             o.put("fuente", p.fuente); o.put("dia", p.dia); o.put("ultimoMes", p.ultimoMes); o.put("ultimoMov", p.ultimoMov)
             arr.put(o)
         }
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+        Modo.datos(ctx).edit().putString(KEY, arr.toString()).apply()
     }
 
     fun guardarUno(ctx: Context, p: PagoAuto) {
@@ -157,7 +157,9 @@ object PagosAuto {
 
 /** Recibe la revisión diaria, el botón "Ya se pagó" de la notificación y el reinicio del teléfono. */
 class PagosReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(context: Context, intent: Intent) = Modo.enReal { recibir(context, intent) }
+
+    private fun recibir(context: Context, intent: Intent) {
         when (intent.action) {
             PagosAuto.ACCION_PAGADO -> {
                 val id = intent.getLongExtra("id", 0)

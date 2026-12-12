@@ -70,7 +70,7 @@ class GastosWidget : AppWidgetProvider() {
             )
         }
 
-        fun update(ctx: Context, mgr: AppWidgetManager, id: Int) = Ui.enOscuro { dibujar(ctx, mgr, id) }
+        fun update(ctx: Context, mgr: AppWidgetManager, id: Int) = Modo.enReal { Ui.enOscuro { dibujar(ctx, mgr, id) } }
 
         private fun dibujar(ctx: Context, mgr: AppWidgetManager, id: Int) {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_gastos)
@@ -139,7 +139,7 @@ class GastosWidget : AppWidgetProvider() {
             ing.putExtra("fuente", if (f != null && !f.esCredito) f.id else "")
             rv.setOnClickPendingIntent(R.id.w_ingreso, PendingIntent.getActivity(ctx, id * 10 + 3, ing, flags))
 
-            val voz = Intent(ctx, VozActivity::class.java)
+            val voz = Intent(ctx, VozActivity::class.java).putExtra("desdeWidget", true)
             voz.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             rv.setOnClickPendingIntent(R.id.w_voz, PendingIntent.getActivity(ctx, id * 10 + 6, voz, flags))
 

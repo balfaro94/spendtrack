@@ -7,6 +7,7 @@ import android.os.Bundle
 class QuickAddActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Modo.practica = false   // desde los widgets siempre se registra en la cuenta real
         Ui.aplicar(this)
         if (!Licencia.activada(this)) {
             startActivity(android.content.Intent(this, ActivacionActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))

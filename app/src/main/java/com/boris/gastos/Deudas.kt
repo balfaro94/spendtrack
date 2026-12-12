@@ -47,7 +47,7 @@ object Deudas {
     private const val KEY = "deudores"
 
     fun lista(ctx: Context): List<Deudor> {
-        val s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]") ?: "[]"
+        val s = Modo.datos(ctx).getString(KEY, "[]") ?: "[]"
         val arr = JSONArray(s)
         val out = mutableListOf<Deudor>()
         for (i in 0 until arr.length()) {
@@ -87,7 +87,7 @@ object Deudas {
             o.put("cargos", cs); o.put("abonos", ab)
             arr.put(o)
         }
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+        Modo.datos(ctx).edit().putString(KEY, arr.toString()).apply()
     }
 
     private fun reemplazar(ctx: Context, d: Deudor) =
@@ -223,7 +223,7 @@ object Deudas {
         }
     }
 
-    private fun archivadosPrefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun archivadosPrefs(ctx: Context) = Modo.datos(ctx)
 
     fun cobroArchivado(ctx: Context, clave: String) =
         archivadosPrefs(ctx).getStringSet("cobrosArchivados", emptySet())?.contains(clave) == true

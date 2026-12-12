@@ -29,7 +29,7 @@ class MetasWidget : AppWidgetProvider() {
             for (id in ids) update(ctx, mgr, id)
         }
 
-        fun update(ctx: Context, mgr: AppWidgetManager, id: Int) = Ui.enOscuro { dibujar(ctx, mgr, id) }
+        fun update(ctx: Context, mgr: AppWidgetManager, id: Int) = Modo.enReal { Ui.enOscuro { dibujar(ctx, mgr, id) } }
 
         private fun dibujar(ctx: Context, mgr: AppWidgetManager, id: Int) {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_metas)

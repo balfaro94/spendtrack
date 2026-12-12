@@ -29,7 +29,7 @@ object Fuentes {
     private const val KEY = "fuentes"
 
     fun lista(ctx: Context): List<Fuente> {
-        val s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+        val s = Modo.datos(ctx).getString(KEY, null)
         if (s == null) {
             val l = listOf(Fuente(EFECTIVO, "Efectivo / Débito", "", CUENTA, Ui.ACENTO, 0.0))
             guardar(ctx, l)
@@ -68,7 +68,7 @@ object Fuentes {
             o.put("tipo", f.tipo); o.put("color", f.color); o.put("limite", f.limite); o.put("apodos", f.apodos)
             arr.put(o)
         }
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+        Modo.datos(ctx).edit().putString(KEY, arr.toString()).apply()
         GastosWidget.refresh(ctx)
     }
 
