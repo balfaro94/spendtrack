@@ -32,6 +32,8 @@ class DeudoresActivity : Activity() {
     private val TEMA = android.R.style.Theme_DeviceDefault_Dialog_Alert
     private val NARANJA = 0xFFFFA726.toInt()
     private val abiertos = mutableSetOf<Long>()
+    private val cobrosAbiertos = mutableSetOf<String>()
+    private var vista = "cobro"   // "cobro" o "persona"
     private val df = SimpleDateFormat("dd/MM", Locale.US)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -165,6 +167,23 @@ class DeudoresActivity : Activity() {
             root.addView(v)
             return
         }
+
+        // Pestañas: por cobro / por persona
+        val tabs = LinearLayout(this)
+        tabs.orientation = LinearLayout.HORIZONTAL
+        val lpT = LinearLayout.LayoutParams(MATCH, dp(42)); lpT.topMargin = dp(16)
+        tabs.layoutParams = lpT
+        for ((clave, nombre) in listOf("cobro" to "Por cobro", "persona" to "Por persona")) {
+            val t = boton(nombre, if (vista == clave) Ui.ACENTO else Ui.CARD)
+            t.setOnClickListener { vista = clave; render() }
+            val lp = LinearLayout.LayoutParams(0, dp(42), 1f)
+            if (clave == "cobro") lp.marginEnd = dp(4) else lp.marginStart = dp(4)
+            tabs.addView(t, lp)
+        }
+        root.addView(tabs)
+
+        if (vista == "cobro") { renderCobros(); return }
+
         var tituloArchivo = false
         for (d in todos) {
             if (d.archivado && !tituloArchivo) {
@@ -175,6 +194,156 @@ class DeudoresActivity : Activity() {
             }
             root.addView(tarjetaDeudor(d))
         }
+    }
+
+    // ---------- vista por cobro ----------
+    private fun renderCobros() {
+        val lista = Deudas.cobros(this)
+        val activos = lista.filter { !Deudas.cobroArchivado(this, it.clave) }
+        val archivados = lista.filter { Deudas.cobroArchivado(this, it.clave) }
+        for (c in activos.sortedWith(compareBy<Cobro> { it.resta <= 0.005 }.thenByDescending { it.fecha })) root.addView(tarjetaCobro(c, false))
+        if (archivados.isNotEmpty()) {
+            val t = texto("ARCHIVADOS", 12f, Ui.SUB, true)
+            t.setPadding(dp(4), dp(18), 0, 0)
+            root.addView(t)
+            for (c in archivados) root.addView(tarjetaCobro(c, true))
+        }
+    }
+
+    private fun tarjetaCobro(c: Cobro, archivado: Boolean): LinearLayout {
+        val card = tarjeta()
+        if (archivado) card.alpha = 0.55f
+        val abierto = if (archivado) c.clave in cobrosAbiertos else c.clave !in cobrosAbiertos
+
+        val fila = LinearLayout(this)
+        fila.orientation = LinearLayout.HORIZONTAL
+        fila.gravity = Gravity.CENTER_VERTICAL
+        val chk = CheckBox(this)
+        chk.isChecked = archivado
+        chk.setOnClickListener {
+            if (chk.isChecked && c.resta > 0.005) {
+                AlertDialog.Builder(this, TEMA)
+                    .setTitle("Aún faltan ${Fmt.money(c.resta)}")
+                    .setMessage("¿Archivar \"${c.concepto.ifBlank { "este cobro" }}\" de todos modos?")
+                    .setPositiveButton("Archivar") { _, _ -> Deudas.archivarCobro(this, c.clave, true); render() }
+                    .setNegativeButton("Cancelar") { _, _ -> render() }
+                    .setOnCancelListener { render() }.show()
+            } else { Deudas.archivarCobro(this, c.clave, chk.isChecked); render() }
+        }
+        fila.addView(chk)
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.addView(texto(c.concepto.ifBlank { "Sin descripción" }, 16f, Ui.TXT, true))
+        val tipo = when { c.movId != 0L -> "Cuenta dividida"; c.partes.size > 1 -> "Cobro a varios"; else -> c.partes[0].first.nombre }
+        col.addView(texto("$tipo · ${df.format(Date(c.fecha))} · total ${Fmt.money(c.total)}", 12f, Ui.SUB))
+        fila.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
+        val colR = LinearLayout(this)
+        colR.orientation = LinearLayout.VERTICAL
+        colR.gravity = Gravity.END
+        if (c.resta <= 0.005) colR.addView(texto("Pagado ✓", 15f, Ui.VERDE, true))
+        else {
+            colR.addView(texto(Fmt.money(c.resta), 17f, NARANJA, true))
+            colR.addView(texto("te falta", 11f, Ui.SUB))
+        }
+        fila.addView(colR)
+        fila.setOnClickListener { if (!cobrosAbiertos.remove(c.clave)) cobrosAbiertos.add(c.clave); render() }
+        card.addView(fila)
+
+        // barra de lo cobrado
+        val frac = if (c.total > 0) (c.cobrado / c.total).toFloat().coerceIn(0f, 1f) else 0f
+        val barra = LinearLayout(this)
+        barra.orientation = LinearLayout.HORIZONTAL
+        val bg = GradientDrawable(); bg.setColor(Ui.PISTA); bg.cornerRadius = dp(3).toFloat()
+        barra.background = bg
+        val lleno = android.view.View(this)
+        val lg = GradientDrawable(); lg.setColor(Ui.VERDE); lg.cornerRadius = dp(3).toFloat()
+        lleno.background = lg
+        barra.addView(lleno, LinearLayout.LayoutParams(0, dp(6), frac))
+        barra.addView(android.view.View(this), LinearLayout.LayoutParams(0, dp(6), 1f - frac))
+        val lpB = LinearLayout.LayoutParams(MATCH, dp(6)); lpB.topMargin = dp(8)
+        card.addView(barra, lpB)
+        card.addView(texto("Cobrado ${Fmt.money(c.cobrado)} de ${Fmt.money(c.total)}", 11f, Ui.SUB))
+
+        if (!abierto) return card
+
+        for ((d, cargo) in c.partes) {
+            val f = LinearLayout(this)
+            f.orientation = LinearLayout.HORIZONTAL
+            f.gravity = Gravity.CENTER_VERTICAL
+            f.setPadding(dp(8), dp(8), 0, dp(8))
+            val ci = LinearLayout(this)
+            ci.orientation = LinearLayout.VERTICAL
+            ci.addView(texto(d.nombre, 14f, Ui.TXT, true))
+            val r = c.restaDe(cargo)
+            ci.addView(texto("Le toca ${Fmt.money(cargo.monto)}" + if (r <= 0.005) " · pagó ✓" else " · debe ${Fmt.money(r)}",
+                12f, if (r <= 0.005) Ui.VERDE else Ui.SUB))
+            f.addView(ci, LinearLayout.LayoutParams(0, WRAP, 1f))
+            if (r > 0.005) {
+                val ab = boton("Abonar", 0xFF2E7D32.toInt())
+                ab.setPadding(dp(12), 0, dp(12), 0)
+                ab.setOnClickListener { abonar(d, cargo, r) }
+                f.addView(ab, LinearLayout.LayoutParams(WRAP, dp(36)))
+            }
+            f.setOnClickListener { editarCargo(d, cargo) }
+            card.addView(f)
+        }
+
+        val bots = LinearLayout(this)
+        bots.orientation = LinearLayout.HORIZONTAL
+        val lpBt = LinearLayout.LayoutParams(MATCH, WRAP); lpBt.topMargin = dp(6)
+        bots.layoutParams = lpBt
+        if (c.partes.size == 1 && c.movId == 0L) {
+            val mas = boton("+ Persona", Ui.PISTA)
+            mas.setOnClickListener { agregarAPersonaDelCobro(c) }
+            val lp = LinearLayout.LayoutParams(0, dp(40), 1f); lp.marginEnd = dp(6)
+            bots.addView(mas, lp)
+        }
+        val comp = boton("Compartir", 0xFF1E88E5.toInt())
+        comp.setOnClickListener {
+            when {
+                c.movId != 0L -> Division.compartir(this, c.movId)
+                c.grupo != 0L -> compartirGrupo(c.grupo)
+                else -> compartir(c.partes[0].first)
+            }
+        }
+        bots.addView(comp, LinearLayout.LayoutParams(0, dp(40), 1f))
+        card.addView(bots)
+        return card
+    }
+
+    /** Convierte una deuda suelta en cobro a varios agregándole otra persona con el mismo concepto. */
+    private fun agregarAPersonaDelCobro(c: Cobro) {
+        val (d0, c0) = c.partes[0]
+        val b = AlertDialog.Builder(this, TEMA)
+        val ctx = b.context
+        val cont = contenedor(ctx)
+        val nombre = AutoCompleteTextView(ctx)
+        nombre.hint = "Nombre"
+        nombre.threshold = 1
+        nombre.setAdapter(ArrayAdapter(ctx, android.R.layout.simple_dropdown_item_1line, Deudas.nombres(this)))
+        cont.addView(nombre)
+        val monto = campoMonto(ctx, "Monto ($)", null)
+        cont.addView(monto)
+        val dlg = b.setTitle("Agregar a \"${c0.concepto.ifBlank { "este cobro" }}\"").setView(cont)
+            .setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).create()
+        dlg.setOnShowListener {
+            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val n = nombre.text.toString().trim()
+                val m = leer(monto)
+                when {
+                    n.isEmpty() -> nombre.error = "Escribe el nombre"
+                    m == null || m <= 0.0 -> monto.error = "Monto inválido"
+                    else -> {
+                        val grupo = System.currentTimeMillis()
+                        // el cargo original pasa a ser parte del nuevo grupo
+                        Deudas.editarCargo(this, d0.id, c0.copy(grupo = grupo))
+                        Deudas.agregarCargo(this, n, c0.concepto, m, c0.fecha, 0, grupo)
+                        dlg.dismiss(); render()
+                    }
+                }
+            }
+        }
+        dlg.show()
     }
 
     private fun tarjetaDeudor(d: Deudor): LinearLayout {
@@ -516,11 +685,11 @@ class DeudoresActivity : Activity() {
         dlg.show()
     }
 
-    private fun abonar(d: Deudor) {
+    private fun abonar(d: Deudor, cargo: Cargo? = null, restaCargo: Double? = null) {
         val b = AlertDialog.Builder(this, TEMA)
         val ctx = b.context
         val cont = contenedor(ctx)
-        val monto = campoMonto(ctx, "¿Cuánto te abonó?", d.pendiente)
+        val monto = campoMonto(ctx, "¿Cuánto te abonó?", restaCargo ?: d.pendiente)
         cont.addView(monto)
         val lbl = TextView(ctx)
         lbl.text = "¿A dónde entra el dinero?"
@@ -540,7 +709,8 @@ class DeudoresActivity : Activity() {
         nota.textSize = 12f
         cont.addView(nota)
 
-        val dlg = b.setTitle("Abono de ${d.nombre}").setView(cont)
+        val titulo = "Abono de ${d.nombre}" + if (cargo != null && cargo.concepto.isNotBlank()) " · ${cargo.concepto}" else ""
+        val dlg = b.setTitle(titulo).setView(cont)
             .setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).create()
         dlg.setOnShowListener {
             dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -550,10 +720,19 @@ class DeudoresActivity : Activity() {
                     m == null || m <= 0.0 -> monto.error = "Monto inválido"
                     cuenta == null -> monto.error = "No tienes cuentas"
                     else -> {
-                        Deudas.abonar(this, d.id, m, cal.timeInMillis, cuenta.id)
+                        Deudas.abonar(this, d.id, m, cal.timeInMillis, cuenta.id, cargo?.id ?: 0)
                         dlg.dismiss()
                         val act = Deudas.buscar(this, d.id)
-                        if (act != null && act.pendiente <= 0.005) {
+                        // ¿Se completó el cobro?
+                        val cobro = if (cargo != null) Deudas.cobros(this).firstOrNull { cb -> cb.partes.any { it.second.id == cargo.id } } else null
+                        if (cobro != null && cobro.resta <= 0.005) {
+                            AlertDialog.Builder(this, TEMA)
+                                .setTitle("¡\"${cobro.concepto.ifBlank { "Este cobro" }}\" ya está pagado! 🎉")
+                                .setMessage("¿Archivarlo y mandarlo al final de la lista?")
+                                .setPositiveButton("Sí, archivar") { _, _ -> Deudas.archivarCobro(this, cobro.clave, true); render() }
+                                .setNegativeButton("Ahora no") { _, _ -> render() }
+                                .show()
+                        } else if (cargo == null && act != null && act.pendiente <= 0.005) {
                             AlertDialog.Builder(this, TEMA)
                                 .setTitle("¡${d.nombre} ya pagó todo! 🎉")
                                 .setMessage("¿Marcarlo como pagado y mandarlo al final de la lista?")

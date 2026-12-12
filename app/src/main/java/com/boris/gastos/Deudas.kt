@@ -11,7 +11,23 @@ import java.util.Locale
 data class Cargo(val id: Long, val concepto: String, val monto: Double, val fecha: Long, val movId: Long, val grupo: Long = 0)
 
 /** Abono que la persona me hizo. [movId] = ingreso que se creó en mi cuenta. */
-data class Abono(val id: Long, val monto: Double, val fecha: Long, val movId: Long)
+data class Abono(val id: Long, val monto: Double, val fecha: Long, val movId: Long, val cargoId: Long = 0)
+
+/** Un cobro (una TV, una cena, una rifa…) con todas sus personas. */
+class Cobro(
+    val clave: String,
+    val concepto: String,
+    val fecha: Long,
+    val grupo: Long,
+    val movId: Long,
+    val partes: List<Pair<Deudor, Cargo>>,
+    val pagado: Map<Long, Double>     // cargoId → lo que ya pagó esa persona de este cobro
+) {
+    val total: Double get() = partes.sumOf { it.second.monto }
+    val cobrado: Double get() = partes.sumOf { (pagado[it.second.id] ?: 0.0).coerceAtMost(it.second.monto) }
+    val resta: Double get() = (total - cobrado).coerceAtLeast(0.0)
+    fun restaDe(c: Cargo) = (c.monto - (pagado[c.id] ?: 0.0)).coerceAtLeast(0.0)
+}
 
 data class Deudor(
     val id: Long,
@@ -43,7 +59,7 @@ object Deudas {
             }
             val abonos = (0 until ab.length()).map {
                 val a = ab.getJSONObject(it)
-                Abono(a.getLong("id"), a.getDouble("monto"), a.getLong("fecha"), a.optLong("movId", 0))
+                Abono(a.getLong("id"), a.getDouble("monto"), a.getLong("fecha"), a.optLong("movId", 0), a.optLong("cargoId", 0))
             }
             out.add(Deudor(o.getLong("id"), o.getString("nombre"), o.optBoolean("archivado", false), cargos, abonos))
         }
@@ -64,7 +80,7 @@ object Deudas {
             val ab = JSONArray()
             for (a in d.abonos) {
                 val j = JSONObject()
-                j.put("id", a.id); j.put("monto", a.monto); j.put("fecha", a.fecha); j.put("movId", a.movId)
+                j.put("id", a.id); j.put("monto", a.monto); j.put("fecha", a.fecha); j.put("movId", a.movId); j.put("cargoId", a.cargoId)
                 ab.put(j)
             }
             o.put("cargos", cs); o.put("abonos", ab)
@@ -123,11 +139,73 @@ object Deudas {
     }
 
     /** Registra un abono: crea el ingreso en la cuenta elegida y lo liga a la persona. */
-    fun abonar(ctx: Context, deudorId: Long, monto: Double, fecha: Long, cuentaId: String) {
+    fun abonar(ctx: Context, deudorId: Long, monto: Double, fecha: Long, cuentaId: String, cargoId: Long = 0) {
         val d = buscar(ctx, deudorId) ?: return
         val movId = System.currentTimeMillis()
-        Store.add(ctx, Movimiento(movId, "ingreso", monto, "", "Abono de ${d.nombre}", fecha, cuentaId))
-        reemplazar(ctx, d.copy(abonos = d.abonos + Abono(nuevoId(), monto, fecha, movId)))
+        val concepto = d.cargos.firstOrNull { it.id == cargoId }?.concepto
+        val nota = "Abono de ${d.nombre}" + if (!concepto.isNullOrBlank()) " · $concepto" else ""
+        Store.add(ctx, Movimiento(movId, "ingreso", monto, "", nota, fecha, cuentaId))
+        reemplazar(ctx, d.copy(abonos = d.abonos + Abono(nuevoId(), monto, fecha, movId, cargoId)))
+    }
+
+    /**
+     * Cuánto se ha pagado de cada cargo de la persona. Los abonos hechos a un cobro específico
+     * van a ese cargo; los abonos generales se reparten del cargo más viejo al más nuevo.
+     */
+    fun pagadoPorCargo(d: Deudor): Map<Long, Double> {
+        val pagado = HashMap<Long, Double>()
+        val ids = d.cargos.map { it.id }.toSet()
+        var libre = 0.0
+        for (a in d.abonos) {
+            if (a.cargoId != 0L && a.cargoId in ids) pagado[a.cargoId] = (pagado[a.cargoId] ?: 0.0) + a.monto
+            else libre += a.monto
+        }
+        // lo que sobre de un cargo pagado de más también queda libre
+        for (c in d.cargos) {
+            val p = pagado[c.id] ?: 0.0
+            if (p > c.monto) { libre += p - c.monto; pagado[c.id] = c.monto }
+        }
+        for (c in d.cargos.sortedBy { it.fecha }) {
+            if (libre <= 0.005) break
+            val falta = c.monto - (pagado[c.id] ?: 0.0)
+            if (falta > 0) {
+                val usar = minOf(falta, libre)
+                pagado[c.id] = (pagado[c.id] ?: 0.0) + usar
+                libre -= usar
+            }
+        }
+        return pagado
+    }
+
+    /** Agrupa los cargos por cobro: cobro a varios (grupo), cuenta dividida (préstamo) o deuda suelta. */
+    fun cobros(ctx: Context): List<Cobro> {
+        val todos = lista(ctx)
+        val pagados = HashMap<Long, Double>()
+        for (d in todos) pagados.putAll(pagadoPorCargo(d))
+        val grupos = LinkedHashMap<String, MutableList<Pair<Deudor, Cargo>>>()
+        for (d in todos) for (c in d.cargos) {
+            val clave = when {
+                c.grupo != 0L -> "g${c.grupo}"
+                c.movId != 0L -> "m${c.movId}"
+                else -> "c${c.id}"
+            }
+            grupos.getOrPut(clave) { mutableListOf() }.add(Pair(d, c))
+        }
+        return grupos.map { (k, ps) ->
+            val c0 = ps.minByOrNull { it.second.fecha }!!.second
+            Cobro(k, c0.concepto, c0.fecha, c0.grupo, c0.movId, ps, pagados)
+        }.sortedByDescending { it.fecha }
+    }
+
+    private fun archivadosPrefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun cobroArchivado(ctx: Context, clave: String) =
+        archivadosPrefs(ctx).getStringSet("cobrosArchivados", emptySet())?.contains(clave) == true
+
+    fun archivarCobro(ctx: Context, clave: String, archivar: Boolean) {
+        val set = HashSet(archivadosPrefs(ctx).getStringSet("cobrosArchivados", emptySet()) ?: emptySet())
+        if (archivar) set.add(clave) else set.remove(clave)
+        archivadosPrefs(ctx).edit().putStringSet("cobrosArchivados", set).apply()
     }
 
     fun borrarAbono(ctx: Context, deudorId: Long, abonoId: Long) {

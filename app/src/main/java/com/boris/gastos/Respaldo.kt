@@ -32,6 +32,7 @@ object Respaldo {
                 is Int -> { o.put("t", "i"); o.put("v", v) }
                 is Long -> { o.put("t", "l"); o.put("v", v) }
                 is Float -> { o.put("t", "f"); o.put("v", v.toDouble()) }
+                is Set<*> -> { o.put("t", "ss"); o.put("v", org.json.JSONArray(v.map { it.toString() })) }
                 else -> continue
             }
             datos.put(k, o)
@@ -61,6 +62,7 @@ object Respaldo {
                 "i" -> e.putInt(k, o.getInt("v"))
                 "l" -> e.putLong(k, o.getLong("v"))
                 "f" -> e.putFloat(k, o.getDouble("v").toFloat())
+                "ss" -> { val a = o.getJSONArray("v"); e.putStringSet(k, (0 until a.length()).map { a.getString(it) }.toSet()) }
             }
         }
         e.commit()
