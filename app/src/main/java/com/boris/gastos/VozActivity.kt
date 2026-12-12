@@ -54,14 +54,17 @@ class VozActivity : Activity() {
         window.navigationBarColor = Ui.BG
 
         val fondo = android.widget.FrameLayout(this)
-        fondo.setBackgroundColor(0x99000000.toInt())
+        fondo.setBackgroundColor(0x55000000)
         fondo.setOnClickListener { finish() }
         val raiz = LinearLayout(this)
         raiz.orientation = LinearLayout.VERTICAL
         val gb = GradientDrawable()
-        gb.setColor(Ui.BG)
-        gb.cornerRadii = floatArrayOf(dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), 0f, 0f, 0f, 0f)
+        gb.setColor(0xE6161B21.toInt())                 // oscuro medio transparente
+        gb.cornerRadius = dp(28).toFloat()              // redondeado en las 4 esquinas
+        gb.setStroke(dp(1), 0x33FFFFFF)                 // borde sutil
         raiz.background = gb
+        raiz.elevation = dp(12).toFloat()
+        raiz.clipToOutline = true
         raiz.isClickable = true   // que tocar dentro no cierre
         raiz.setPadding(dp(16), dp(16), dp(16), dp(12))
 
@@ -122,6 +125,7 @@ class VozActivity : Activity() {
         val alto = (resources.displayMetrics.heightPixels * 0.62).toInt()
         val lpR = android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, alto)
         lpR.gravity = Gravity.BOTTOM
+        lpR.setMargins(dp(12), 0, dp(12), dp(20))       // flota, no pegado a las orillas
         fondo.addView(raiz, lpR)
         setContentView(fondo)
 
