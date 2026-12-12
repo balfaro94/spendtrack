@@ -167,15 +167,15 @@ class MainActivity : Activity() {
         guiaActiva = true
         val pasos = listOf(
             PasoGuia({ null }, "¡Bienvenido a Mis Gastos! 👋", "Te muestro dónde está cada cosa. Toca Siguiente para ver el recorrido."),
-            PasoGuia({ gConf }, "Configuración", "Aquí puedes crear tus categorías y metas, agregar tus tarjetas, pagos automáticos, hacer respaldo y volver a ver esta guía."),
+            PasoGuia({ gConf }, "Configuración", "Aquí puedes cambiar el tema (oscuro, claro, automático o rosa), tu nombre, tus categorías y metas, tarjetas, pagos automáticos, respaldo y volver a ver esta guía."),
             PasoGuia({ gMes }, "Cambiar de mes", "Aquí puedes moverte entre meses con ‹ ›. Toca el nombre del mes para volver al actual."),
             PasoGuia({ gResumen }, "Tu resumen del mes", "Aquí ves tus ingresos (son el 100%), lo que llevas gastado y lo que te queda."),
             PasoGuia({ gIngreso }, "Registrar un ingreso", "Aquí puedes agregar lo que te entra: salario, quincena, una venta… 🧮 El monto también es calculadora: escribe 300+150 y se guarda 450."),
             PasoGuia({ gGasto }, "Registrar un gasto", "Aquí puedes anotar un gasto: monto, categoría y con qué pagaste. 🧮 El monto suma y resta solo (ej. 12.50+8-2) y también puedes dividir la cuenta con amigos."),
-            PasoGuia({ gVoz }, "Asistente de voz", "Aquí puedes decirlo en vez de escribirlo: \"gasté 10 dólares en efectivo en almuerzo\". Si le falta algo, te pregunta."),
+            PasoGuia({ gVoz }, "Asistente de voz", "Aquí puedes decirlo en vez de escribirlo: \"gasté 10 dólares en efectivo en almuerzo\". Si le falta algo, te pregunta; puedes contestar tocando una opción. Si está hablando, toca el micrófono para interrumpirla."),
             PasoGuia({ gFuentes }, "Tus fuentes", "Aquí ves cuánto tienes disponible en efectivo y en cada tarjeta. Toca una para ver solo sus gráficos y movimientos."),
             PasoGuia({ gAgregarFuente }, "Agregar tarjetas", "Aquí puedes agregar tus tarjetas de crédito: nombre, banco, color, tu tope de gasto y apodos para la voz."),
-            PasoGuia({ gCobrar }, "Por cobrar", "Aquí llevas quién te debe, sus abonos, y desde aquí le mandas el detalle por WhatsApp."),
+            PasoGuia({ gCobrar }, "Por cobrar", "Aquí llevas lo que te deben, ordenado por cobro (ej. \"TV para papá\") con lo que falta y los abonos de cada persona. Puedes hacer un cobro a varios, una cuenta que pagó un amigo, editar, archivar o borrar, y mandar el detalle por WhatsApp."),
             PasoGuia({ gCat }, "Gastos por categoría", "Aquí ves en qué se te va el dinero. Las metas por categoría aparecen justo debajo."),
             PasoGuia({ gMov }, "Movimientos", "Aquí está todo lo que registraste en el mes. Toca uno para editarlo o borrarlo."),
             PasoGuia({ null }, "Agrega los widgets 📱", "Mantén presionada tu pantalla de inicio → Widgets → Mis Gastos. Hay 3:\n\n💳 Mis Gastos (2×2): el disponible de cada fuente, una a la vez con ‹ ›, y botones de + ingreso, 🎙 voz y − gasto.\n\n🎯 Metas (4×1): lo que te queda de la meta de hasta 4 categorías.\n\n🎙 Asistente (1×1): un toque y registras por voz sin abrir la app.")

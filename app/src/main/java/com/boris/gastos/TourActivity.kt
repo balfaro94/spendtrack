@@ -33,7 +33,7 @@ class TourActivity : Activity() {
     }
 
     private var pagina = 0
-    private val total = 8
+    private val total = 9
     private lateinit var contenido: LinearLayout
     private lateinit var puntos: LinearLayout
     private lateinit var bAtras: Button
@@ -251,7 +251,8 @@ class TourActivity : Activity() {
             4 -> paginaFuentes()
             5 -> paginaDeben()
             6 -> paginaGraficos()
-            7 -> paginaWidget()
+            7 -> paginaPersonaliza()
+            8 -> paginaWidget()
         }
 
         puntos.removeAllViews()
@@ -402,7 +403,7 @@ class TourActivity : Activity() {
     }
 
     private fun paginaDeben() {
-        titulo("🤝", "Cuentas divididas y quién te debe")
+        titulo("🤝", "Por cobrar y cuentas divididas")
         val t = tarjeta()
         t.addView(etiquetaDemo())
         t.addView(texto("Cena con amigos · $100.00 · Visa", 14f, Ui.TXT, true))
@@ -415,10 +416,13 @@ class TourActivity : Activity() {
         pasos(
             "Al registrar un gasto, marca \"Dividir cuenta con otros\".",
             "Elige partes iguales (entre cuántos y si te incluyes) o montos por persona. Si la suma no cuadra con el total, te avisa.",
-            "Tu parte queda como tu gasto; lo de los demás pasa solo a \"Por cobrar\".",
-            "También puedes anotar deudas a mano (ej. algo que vendiste): no cuentan como gasto.",
-            "Toca \"Abonar\" cuando te paguen: entra como ingreso a tu efectivo. Al completar, márcalo con el check y se va al final.",
-            "Con \"Compartir\" mandas por WhatsApp el detalle con el total en negritas."
+            "En cada monto puedes sumar platos (ej. 8.50+3) y marcar \"Agregar propina 10%\".",
+            "Tu parte queda como tu gasto; lo de los demás pasa solo a \"Por cobrar\". Al guardar puedes mandar el detalle a todos por WhatsApp.",
+            "En Por cobrar ves cada cobro como una tarjeta (ej. \"Cena\" o \"TV para papá\") con lo que falta y los abonos de cada persona. Pestaña \"Por persona\" para ver cuánto te debe alguien en total.",
+            "\"+ Cobro a varios\": cobrarle a varias personas algo que no es gasto tuyo (rifa, ventas, cooperacha).",
+            "Pestaña \"De amigos\": cuando pagó otra persona, reparte la cuenta y manda el mensaje por ella. No toca tu dinero.",
+            "Toca \"Abonar\" cuando te paguen: entra como ingreso a tu efectivo. Al completar, archívalo con el check y se va al final.",
+            "\"Editar\" cambia el nombre del cobro; toca a una persona para cambiar su monto. \"Borrar este cobro\" lo quita sin tocar tu dinero."
         )
     }
 
@@ -443,6 +447,33 @@ class TourActivity : Activity() {
             "Gráfico por categoría: cuánto y qué % se lleva cada una.",
             "Día a día: cuánto llevas acumulado frente a tus ingresos (línea verde). Si una barra pasa la línea, se pone roja.",
             "Últimos 6 meses para comparar. Cambia de mes con ‹ › arriba; toca el nombre del mes para volver al actual."
+        )
+    }
+
+    private fun paginaPersonaliza() {
+        titulo("🎨", "Hazla tuya")
+        val t = tarjeta()
+        t.addView(etiquetaDemo())
+        for ((n, col) in listOf("Oscuro" to 0xFF101418.toInt(), "Claro" to 0xFFF3F5F7.toInt(), "Rosa pastel 🌸" to 0xFFFFF4F7.toInt())) {
+            val f = LinearLayout(this)
+            f.orientation = LinearLayout.HORIZONTAL
+            f.gravity = Gravity.CENTER_VERTICAL
+            f.setPadding(0, dp(6), 0, dp(6))
+            val p = View(this)
+            val g = android.graphics.drawable.GradientDrawable(); g.shape = android.graphics.drawable.GradientDrawable.OVAL
+            g.setColor(col); g.setStroke(dp(1), 0xFF9AA4AE.toInt())
+            p.background = g
+            val lp = LinearLayout.LayoutParams(dp(22), dp(22)); lp.marginEnd = dp(12)
+            f.addView(p, lp)
+            f.addView(texto(n, 14f, Ui.TXT, true))
+            t.addView(f)
+        }
+        agregarDemo(t)
+        pasos(
+            "En ⚙ Configuración → Tema eliges Oscuro, Claro, Automático (claro de día, oscuro de noche) o Rosa pastel.",
+            "En ⚙ → Tu nombre cambias cómo te saluda la app y cómo sales en los mensajes de cuentas.",
+            "En ⚙ → Respaldo guardas tus datos en el teléfono, a mano o automático, para no perderlos.",
+            "Pagos automáticos (internet, luz, seguros…): te avisa el día que toca y con un toque se descuenta de su fuente."
         )
     }
 
