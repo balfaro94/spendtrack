@@ -160,11 +160,18 @@ class DeudoresActivity : Activity() {
         root.addView(varios, lpV)
         root.addView(texto("Las cuentas que divides al registrar un gasto aparecen aquí solas.", 12f, Ui.SUB))
 
-        if (todos.isEmpty()) {
+        if (todos.isEmpty() && vista != "amigos") {
             val v = tarjeta()
             v.addView(texto("Nadie te debe nada todavía 🎉", 14f, Ui.SUB))
             root.addView(v)
-            return
+            if (CuentasAmigos.lista(this).isEmpty()) {
+                val b = boton("+ Cuenta que pagó un amigo", 0xFF6A1B9A.toInt())
+                b.setOnClickListener { cuentaAmigo() }
+                val lp = LinearLayout.LayoutParams(MATCH, dp(48)); lp.topMargin = dp(10)
+                root.addView(b, lp)
+                return
+            }
+            vista = "amigos"
         }
 
         // Pestañas: por cobro / por persona
@@ -172,16 +179,18 @@ class DeudoresActivity : Activity() {
         tabs.orientation = LinearLayout.HORIZONTAL
         val lpT = LinearLayout.LayoutParams(MATCH, dp(42)); lpT.topMargin = dp(16)
         tabs.layoutParams = lpT
-        for ((clave, nombre) in listOf("cobro" to "Por cobro", "persona" to "Por persona")) {
+        for ((clave, nombre) in listOf("cobro" to "Por cobro", "persona" to "Por persona", "amigos" to "De amigos")) {
             val t = boton(nombre, if (vista == clave) Ui.ACENTO else Ui.CARD)
+            t.textSize = 13f
             t.setOnClickListener { vista = clave; render() }
             val lp = LinearLayout.LayoutParams(0, dp(42), 1f)
-            if (clave == "cobro") lp.marginEnd = dp(4) else lp.marginStart = dp(4)
+            lp.marginStart = dp(3); lp.marginEnd = dp(3)
             tabs.addView(t, lp)
         }
         root.addView(tabs)
 
         if (vista == "cobro") { renderCobros(); return }
+        if (vista == "amigos") { renderAmigos(); return }
 
         var tituloArchivo = false
         for (d in todos) {
@@ -193,6 +202,181 @@ class DeudoresActivity : Activity() {
             }
             root.addView(tarjetaDeudor(d))
         }
+    }
+
+    // ---------- cuentas que pagó un amigo (no tocan tu dinero) ----------
+    private fun renderAmigos() {
+        val b = boton("+ Cuenta que pagó un amigo", 0xFF6A1B9A.toInt())
+        b.setOnClickListener { cuentaAmigo() }
+        val lpB = LinearLayout.LayoutParams(MATCH, dp(48)); lpB.topMargin = dp(12)
+        root.addView(b, lpB)
+        root.addView(texto("Para repartir una cuenta que pagó otra persona y mandarles el detalle. No cambia tus ingresos ni tus gastos; lo que tú le pagues, regístralo aparte como gasto.", 12f, Ui.SUB))
+        val l = CuentasAmigos.lista(this)
+        if (l.isEmpty()) {
+            val v = tarjeta(); v.addView(texto("Todavía no tienes cuentas de amigos.", 14f, Ui.SUB)); root.addView(v); return
+        }
+        for (c in l) {
+            val card = tarjeta()
+            val fila = LinearLayout(this)
+            fila.orientation = LinearLayout.HORIZONTAL
+            fila.gravity = Gravity.CENTER_VERTICAL
+            val col = LinearLayout(this)
+            col.orientation = LinearLayout.VERTICAL
+            col.addView(texto(c.concepto.ifBlank { "Sin descripción" }, 16f, Ui.TXT, true))
+            col.addView(texto("Pagó ${c.pagador} · ${df.format(Date(c.fecha))} · ${c.partes.size} personas", 12f, Ui.SUB))
+            fila.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
+            fila.addView(texto(Fmt.money(c.total), 17f, Ui.TXT, true))
+            card.addView(fila)
+            for ((n, m) in c.partes) {
+                val f = LinearLayout(this)
+                f.orientation = LinearLayout.HORIZONTAL
+                f.setPadding(dp(8), dp(4), 0, dp(4))
+                f.addView(texto(n, 13f, Ui.TXT), LinearLayout.LayoutParams(0, WRAP, 1f))
+                f.addView(texto(Fmt.money(m), 13f, Ui.SUB))
+                card.addView(f)
+            }
+            val bots = LinearLayout(this)
+            bots.orientation = LinearLayout.HORIZONTAL
+            val lpBt = LinearLayout.LayoutParams(MATCH, WRAP); lpBt.topMargin = dp(8)
+            bots.layoutParams = lpBt
+            val comp = boton("Compartir", 0xFF1E88E5.toInt())
+            comp.setOnClickListener {
+                val i = Intent(Intent.ACTION_SEND)
+                i.type = "text/plain"
+                i.putExtra(Intent.EXTRA_TEXT, CuentasAmigos.mensaje(c))
+                startActivity(Intent.createChooser(i, "Compartir la cuenta"))
+            }
+            bots.addView(comp, LinearLayout.LayoutParams(0, dp(40), 1f))
+            val borrar = boton("Borrar", Ui.PISTA)
+            borrar.setOnClickListener {
+                AlertDialog.Builder(this, TEMA)
+                    .setTitle("¿Borrar \"${c.concepto.ifBlank { "esta cuenta" }}\"?")
+                    .setPositiveButton("Borrar") { _, _ -> CuentasAmigos.borrar(this, c.id); render() }
+                    .setNegativeButton("Cancelar", null).show()
+            }
+            val lpBo = LinearLayout.LayoutParams(0, dp(40), 1f); lpBo.marginStart = dp(6)
+            bots.addView(borrar, lpBo)
+            card.addView(bots)
+            root.addView(card)
+        }
+    }
+
+    private fun cuentaAmigo() {
+        val b = AlertDialog.Builder(this, TEMA)
+        val ctx = b.context
+        val c = contenedor(ctx)
+        val concepto = EditText(ctx)
+        concepto.hint = "Lugar o concepto (ej. Cafetería San Martín)"
+        concepto.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        c.addView(concepto)
+        val pagador = AutoCompleteTextView(ctx)
+        pagador.hint = "¿Quién pagó?"
+        pagador.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        pagador.threshold = 1
+        pagador.setAdapter(ArrayAdapter(ctx, android.R.layout.simple_dropdown_item_1line, Deudas.nombres(this)))
+        c.addView(pagador)
+        val cal = Calendar.getInstance()
+        c.addView(botonFecha(ctx, cal))
+
+        val modo = android.widget.RadioGroup(ctx)
+        val rIg = android.widget.RadioButton(ctx); rIg.text = "Partes iguales (repartir un total)"; rIg.id = android.view.View.generateViewId()
+        val rDi = android.widget.RadioButton(ctx); rDi.text = "Un monto distinto por persona"; rDi.id = android.view.View.generateViewId()
+        modo.addView(rIg); modo.addView(rDi); modo.check(rIg.id)
+        c.addView(modo)
+        val total = campoMonto(ctx, "Total de la cuenta ($)", null)
+        c.addView(total)
+        val estado = TextView(ctx); estado.textSize = 13f; estado.setPadding(0, dp(6), 0, dp(6))
+        c.addView(estado)
+
+        val miNombre = getSharedPreferences("gastos", MODE_PRIVATE).getString("miNombre", "")?.ifBlank { "Yo" } ?: "Yo"
+        val filas = LinearLayout(ctx); filas.orientation = LinearLayout.VERTICAL
+        c.addView(filas)
+        val nombres = mutableListOf<AutoCompleteTextView>()
+        val montos = mutableListOf<EditText>()
+        fun recalcular() {
+            val n = nombres.size
+            estado.setTextColor(Ui.SUB)
+            estado.text = if (modo.checkedRadioButtonId == rIg.id) {
+                val t = leer(total) ?: 0.0
+                if (n > 0) "${Fmt.money(t)} ÷ $n = ${Fmt.money(t / n)} cada uno" else ""
+            } else "Total: ${Fmt.money(montos.sumOf { leer(it) ?: 0.0 })}"
+        }
+        val vig = object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) { recalcular() }
+        }
+        total.addTextChangedListener(vig)
+        fun agregarFila(pre: String = "") {
+            val f = LinearLayout(ctx); f.orientation = LinearLayout.HORIZONTAL; f.gravity = Gravity.CENTER_VERTICAL
+            val nom = AutoCompleteTextView(ctx)
+            nom.hint = "Nombre"; nom.setText(pre)
+            nom.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            nom.threshold = 1
+            nom.setAdapter(ArrayAdapter(ctx, android.R.layout.simple_dropdown_item_1line, Deudas.nombres(this)))
+            val mon = campoMonto(ctx, "$", null)
+            mon.addTextChangedListener(vig)
+            mon.visibility = if (modo.checkedRadioButtonId == rDi.id) android.view.View.VISIBLE else android.view.View.GONE
+            val q = TextView(ctx); q.text = "✕"; q.textSize = 18f; q.setPadding(dp(10), 0, dp(4), 0)
+            f.addView(nom, LinearLayout.LayoutParams(0, WRAP, 1.4f))
+            f.addView(mon, LinearLayout.LayoutParams(0, WRAP, 1f))
+            f.addView(q)
+            q.setOnClickListener { filas.removeView(f); nombres.remove(nom); montos.remove(mon); recalcular() }
+            filas.addView(f); nombres.add(nom); montos.add(mon); recalcular()
+        }
+        agregarFila(miNombre); agregarFila(); agregarFila()
+        val mas = Button(ctx); mas.text = "+ Agregar persona"; mas.isAllCaps = false
+        mas.setOnClickListener { agregarFila() }
+        c.addView(mas)
+        modo.setOnCheckedChangeListener { _, id ->
+            val di = id == rDi.id
+            total.visibility = if (di) android.view.View.GONE else android.view.View.VISIBLE
+            for (m in montos) m.visibility = if (di) android.view.View.VISIBLE else android.view.View.GONE
+            recalcular()
+        }
+        val nota = TextView(ctx)
+        nota.text = "No cambia tus ingresos ni tus gastos. Incluye a quien pagó si también le toca su parte."
+        nota.textSize = 12f
+        c.addView(nota)
+
+        val sc = ScrollView(ctx); sc.addView(c)
+        val dlg = b.setTitle("Cuenta que pagó un amigo").setView(sc)
+            .setPositiveButton("Guardar y compartir", null).setNegativeButton("Cancelar", null).create()
+        dlg.setOnShowListener {
+            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val ns = nombres.map { it.text.toString().trim() }
+                val malN = nombres.firstOrNull { it.text.toString().isBlank() }
+                val di = modo.checkedRadioButtonId == rDi.id
+                val t = leer(total)
+                val malM = if (di) montos.firstOrNull { (leer(it) ?: 0.0) <= 0.0 } else null
+                when {
+                    concepto.text.isBlank() -> concepto.error = "Escribe el lugar o concepto"
+                    pagador.text.isBlank() -> pagador.error = "¿Quién pagó?"
+                    nombres.size < 2 -> { estado.text = "Agrega al menos 2 personas"; estado.setTextColor(Ui.ROJO) }
+                    malN != null -> malN.error = "Escribe el nombre"
+                    !di && (t == null || t <= 0.0) -> total.error = "Escribe el total"
+                    malM != null -> malM.error = "Monto inválido"
+                    else -> {
+                        val partes = if (di) ns.mapIndexed { i, n -> Pair(n, leer(montos[i]) ?: 0.0) } else {
+                            val cent = Math.round((t ?: 0.0) * 100)
+                            val cuota = cent / ns.size
+                            ns.mapIndexed { i, n -> Pair(n, (cuota + if (i == ns.size - 1) cent - cuota * ns.size else 0L) / 100.0) }
+                        }
+                        val cuenta = CuentaAmigo(System.currentTimeMillis(), concepto.text.toString().trim(), cal.timeInMillis,
+                            pagador.text.toString().trim(), partes)
+                        CuentasAmigos.agregar(this, cuenta)
+                        dlg.dismiss()
+                        vista = "amigos"
+                        render()
+                        val i = Intent(Intent.ACTION_SEND)
+                        i.type = "text/plain"
+                        i.putExtra(Intent.EXTRA_TEXT, CuentasAmigos.mensaje(cuenta))
+                        startActivity(Intent.createChooser(i, "Compartir la cuenta"))
+                    }
+                }
+            }
+        }
+        dlg.show()
     }
 
     // ---------- vista por cobro ----------

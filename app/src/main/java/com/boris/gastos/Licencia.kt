@@ -28,6 +28,13 @@ object Licencia {
 
     fun limpiar(c: String) = c.uppercase().filter { it in ALF }
 
+    /** Saca el código XXXX-XXXX de un texto pegado (aunque venga con más palabras). */
+    fun extraerCodigo(texto: String): String? {
+        val t = texto.uppercase()
+        val m = Regex("([$ALF]{4})[- ]?([$ALF]{4})(?![$ALF])").findAll(t).lastOrNull() ?: return null
+        return m.groupValues[1] + "-" + m.groupValues[2]
+    }
+
     @SuppressLint("HardwareIds")
     fun codigoEquipo(ctx: Context): String {
         val id = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID) ?: "sin-id"

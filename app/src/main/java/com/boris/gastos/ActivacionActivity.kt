@@ -76,18 +76,27 @@ class ActivacionActivity : Activity() {
         val lpN = LinearLayout.LayoutParams(MATCH, WRAP); lpN.topMargin = dp(16)
         root.addView(nombre, lpN)
 
-        val pedir = boton("Pedir código por WhatsApp", 0xFF25D366.toInt())
-        pedir.setOnClickListener {
-            val quien = nombre.text.toString().trim()
-            val msg = "Hola, " + (if (quien.isNotEmpty()) "soy $quien y " else "") +
-                "quiero activar Mis Gastos. El código de mi teléfono es: $codigo"
+        fun abrirWhatsApp(msg: String) {
             val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${Licencia.WHATSAPP}?text=" + URLEncoder.encode(msg, "UTF-8")))
             try { startActivity(i) } catch (e: Exception) {
                 Toast.makeText(this, "No se pudo abrir WhatsApp", Toast.LENGTH_LONG).show()
             }
         }
-        val lpP = LinearLayout.LayoutParams(MATCH, dp(52)); lpP.topMargin = dp(10)
+        val pasos = texto("Pide tu acceso en 2 mensajes:", 13f, Ui.SUB)
+        pasos.setPadding(0, dp(14), 0, 0)
+        root.addView(pasos)
+        val pedir = boton("1. Enviar mensaje de solicitud", 0xFF25D366.toInt())
+        pedir.setOnClickListener {
+            val quien = nombre.text.toString().trim()
+            abrirWhatsApp("Hola" + (if (quien.isNotEmpty()) ", soy $quien" else "") +
+                ". Quiero acceso a Mis Gastos. En el siguiente mensaje te mando el código de mi teléfono.")
+        }
+        val lpP = LinearLayout.LayoutParams(MATCH, dp(52)); lpP.topMargin = dp(8)
         root.addView(pedir, lpP)
+        val soloCodigo = boton("2. Enviar solo el código", 0xFF1DA851.toInt())
+        soloCodigo.setOnClickListener { abrirWhatsApp(codigo) }
+        val lpS = LinearLayout.LayoutParams(MATCH, dp(52)); lpS.topMargin = dp(8)
+        root.addView(soloCodigo, lpS)
 
         val sep = texto("¿Ya tienes tu código de activación?", 14f, Ui.TXT, true)
         sep.gravity = Gravity.CENTER
@@ -101,9 +110,26 @@ class ActivacionActivity : Activity() {
         act.setHintTextColor(Ui.SUB)
         act.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
         root.addView(act, LinearLayout.LayoutParams(MATCH, WRAP))
+        val pegar = boton("📋  Pegar código", Ui.PISTA)
+        pegar.setOnClickListener {
+            val clip = (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
+            val txt = clip?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
+            val c = Licencia.extraerCodigo(txt)
+            if (c == null) Toast.makeText(this, "No encontré un código en lo que copiaste", Toast.LENGTH_LONG).show()
+            else {
+                act.setText(c)
+                if (Licencia.activar(this, c)) {
+                    Toast.makeText(this, "¡Listo! App activada ✓", Toast.LENGTH_LONG).show()
+                    GastosWidget.refresh(this)
+                    abrirApp()
+                } else act.error = "Ese código no es de este teléfono"
+            }
+        }
+        val lpPg = LinearLayout.LayoutParams(MATCH, dp(48)); lpPg.topMargin = dp(6)
+        root.addView(pegar, lpPg)
         val bAct = boton("Activar", Ui.ACENTO)
         bAct.setOnClickListener {
-            if (Licencia.activar(this, act.text.toString())) {
+            if (Licencia.activar(this, Licencia.extraerCodigo(act.text.toString()) ?: act.text.toString())) {
                 Toast.makeText(this, "¡Listo! App activada ✓", Toast.LENGTH_LONG).show()
                 GastosWidget.refresh(this)
                 abrirApp()
@@ -188,35 +214,57 @@ class AdminActivity : Activity() {
         val lpE = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lpE.topMargin = dp(20)
         root.addView(entrada, lpE)
+        val pegarA = botonAdmin("📋  Pegar lo que te mandaron", 0xFF37474F.toInt())
+        pegarA.setOnClickListener {
+            val clip = (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
+            val txt = clip?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
+            val c = Licencia.extraerCodigo(txt)
+            if (c == null) android.widget.Toast.makeText(this, "No encontré un código en lo que copiaste", android.widget.Toast.LENGTH_LONG).show()
+            else entrada.setText(c)
+        }
+        val lpPA = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)); lpPA.topMargin = dp(6)
+        root.addView(pegarA, lpPA)
 
         val resultado = texto("", 32f, Ui.VERDE, true)
         resultado.gravity = Gravity.CENTER
         resultado.setPadding(0, dp(20), 0, dp(10))
         root.addView(resultado, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        val enviar = Button(this)
-        enviar.text = "Enviar por WhatsApp"
-        enviar.isAllCaps = false
-        enviar.setTextColor(Ui.TXT)
-        val g = GradientDrawable(); g.setColor(0xFF25D366.toInt()); g.cornerRadius = dp(12).toFloat()
-        enviar.background = g
+        fun botonAdmin(t: String, color: Int): Button {
+            val b = Button(this)
+            b.text = t; b.isAllCaps = false; b.setTextColor(Ui.BLANCO)
+            val g = GradientDrawable(); g.setColor(color); g.cornerRadius = dp(12).toFloat()
+            b.background = g
+            return b
+        }
+        val enviar = botonAdmin("1. Enviar mensaje", 0xFF25D366.toInt())
         enviar.isEnabled = false
         root.addView(enviar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)))
+        val enviarCodigo = botonAdmin("2. Enviar solo el código", 0xFF1DA851.toInt())
+        enviarCodigo.isEnabled = false
+        val lpEC = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)); lpEC.topMargin = dp(8)
+        root.addView(enviarCodigo, lpEC)
 
         entrada.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
-                val ok = Licencia.limpiar(s.toString()).length == 8
-                resultado.text = if (ok) Licencia.codigoActivacion(s.toString()) else ""
+                val c = Licencia.extraerCodigo(s.toString())
+                val ok = c != null
+                resultado.text = if (c != null) Licencia.codigoActivacion(c) else ""
                 enviar.isEnabled = ok
+                enviarCodigo.isEnabled = ok
             }
         })
-        enviar.setOnClickListener {
+        fun compartirTexto(t: String) {
             val i = Intent(Intent.ACTION_SEND)
             i.type = "text/plain"
-            i.putExtra(Intent.EXTRA_TEXT, "Tu código de activación de *Mis Gastos* es: *${resultado.text}*\nÁbrela y escríbelo en \"¿Ya tienes tu código de activación?\".")
-            startActivity(Intent.createChooser(i, "Enviar código"))
+            i.putExtra(Intent.EXTRA_TEXT, t)
+            startActivity(Intent.createChooser(i, "Enviar"))
         }
+        enviar.setOnClickListener {
+            compartirTexto("¡Listo! Ya te di acceso a *Mis Gastos* 🎉\nEn el siguiente mensaje va tu código: cópialo, abre la app y toca \"Pegar código\".")
+        }
+        enviarCodigo.setOnClickListener { compartirTexto(resultado.text.toString()) }
     }
 }
