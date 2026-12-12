@@ -7,6 +7,10 @@ import android.os.Bundle
 class QuickAddActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!Licencia.activada(this)) {
+            startActivity(android.content.Intent(this, ActivacionActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            finish(); return
+        }
         val tipo = intent.getStringExtra("tipo") ?: "gasto"
         val fuente = intent.getStringExtra("fuente")?.takeIf { it.isNotEmpty() }
         Dialogos.agregar(this, tipo, Store.monthKey(System.currentTimeMillis()), fuentePre = fuente) { finish() }

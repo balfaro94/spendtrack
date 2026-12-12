@@ -22,6 +22,8 @@ jobs:
           gradle-version: '8.9'
       - run: echo "ANDROID_HOME=$ANDROID_HOME" && ls $ANDROID_HOME/platforms
       - name: Compilar APK
+        env:
+          MISGASTOS_SECRETO: ${{ secrets.MISGASTOS_SECRETO }}
         run: gradle assembleRelease --no-daemon --stacktrace
       - run: cp app/build/outputs/apk/release/app-release.apk GastosApp.apk
       - uses: softprops/action-gh-release@v2

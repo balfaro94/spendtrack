@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val secreto = (System.getenv("MISGASTOS_SECRETO") ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
 val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
@@ -15,7 +16,10 @@ android {
         targetSdk = 34
         versionCode = runNumber
         versionName = "1.0.$runNumber"
+        buildConfigField("String", "SECRETO", "\"$secreto\"")
     }
+
+    buildFeatures { buildConfig = true }
 
     signingConfigs {
         create("fija") {

@@ -36,6 +36,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!Licencia.activada(this)) {
+            startActivity(android.content.Intent(this, ActivacionActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            finish(); return
+        }
         Categorias.lista(this) // primera vez: prepara categorías y migra datos viejos
         window.statusBarColor = Ui.BG
         window.navigationBarColor = Ui.BG

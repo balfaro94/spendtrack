@@ -59,6 +59,12 @@ class ConfigActivity : Activity() {
         }
         opcion(g3, "📚", "Guía con ejemplos", "Explicación detallada con ejemplos de cada función", TourActivity::class.java)
 
+        if (Licencia.esAdmin(this)) {
+            seccion(root, "ADMINISTRADOR")
+            val g4 = grupo(root)
+            opcion(g4, "🔑", "Activar teléfonos", "Genera el código de activación de quien te escriba", AdminActivity::class.java)
+        }
+
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "" }
         val v = texto("Mis Gastos · versión $version", 12f, Ui.SUB)
         v.gravity = Gravity.CENTER
