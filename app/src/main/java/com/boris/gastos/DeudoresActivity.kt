@@ -152,29 +152,17 @@ class DeudoresActivity : Activity() {
         res.addView(texto(if (activos.size == 1) "1 persona" else "${activos.size} personas", 12f, Ui.SUB))
         root.addView(res)
 
-        val nueva = boton("+ Deuda de una persona", Ui.ACENTO)
-        nueva.textSize = 15f
-        nueva.setOnClickListener { nuevaDeuda(null) }
-        val lpN = LinearLayout.LayoutParams(MATCH, dp(48)); lpN.topMargin = dp(10)
-        root.addView(nueva, lpN)
-        val varios = boton("+ Cobro a varios", 0xFF1565C0.toInt())
-        varios.textSize = 15f
-        varios.setOnClickListener { cobroVarios() }
-        val lpV = LinearLayout.LayoutParams(MATCH, dp(48)); lpV.topMargin = dp(8)
-        root.addView(varios, lpV)
-        root.addView(texto("Las cuentas que divides al registrar un gasto aparecen aquí solas.", 12f, Ui.SUB))
+        // Los tres botones para crear, juntos y explicados
+        root.addView(botonDoble("+ Deuda de una persona", "Una persona te debe algo", Ui.ACENTO) { nuevaDeuda(null) })
+        root.addView(botonDoble("+ Cobro a varios", "Varias personas te deben (rifa, ventas, algo que pagaste tú)", 0xFF1565C0.toInt()) { cobroVarios() })
+        root.addView(botonDoble("+ Cuenta que pagó un amigo", "Pagó otra persona · solo arma el mensaje, no toca tu dinero", 0xFF6A1B9A.toInt()) { cuentaAmigo() })
+        root.addView(texto("💡 Si tú pagaste una cuenta con tu tarjeta o efectivo, regístrala como gasto y marca \"Dividir cuenta\": aparece aquí sola.", 12f, Ui.SUB))
 
         if (todos.isEmpty() && vista != "amigos") {
             val v = tarjeta()
             v.addView(texto("Nadie te debe nada todavía 🎉", 14f, Ui.SUB))
             root.addView(v)
-            if (CuentasAmigos.lista(this).isEmpty()) {
-                val b = boton("+ Cuenta que pagó un amigo", 0xFF6A1B9A.toInt())
-                b.setOnClickListener { cuentaAmigo() }
-                val lp = LinearLayout.LayoutParams(MATCH, dp(48)); lp.topMargin = dp(10)
-                root.addView(b, lp)
-                return
-            }
+            if (CuentasAmigos.lista(this).isEmpty()) return
             vista = "amigos"
         }
 
@@ -208,12 +196,27 @@ class DeudoresActivity : Activity() {
         }
     }
 
+    /** Botón grande con título y una línea que explica para qué es. */
+    private fun botonDoble(titulo: String, sub: String, color: Int, accion: () -> Unit): LinearLayout {
+        val b = LinearLayout(this)
+        b.orientation = LinearLayout.VERTICAL
+        b.gravity = Gravity.CENTER
+        val g = GradientDrawable(); g.setColor(color); g.cornerRadius = dp(14).toFloat()
+        b.background = g
+        b.setPadding(dp(14), dp(10), dp(14), dp(10))
+        val t = texto(titulo, 16f, Ui.BLANCO, true); t.gravity = Gravity.CENTER
+        val st = texto(sub, 12f, 0xDDFFFFFF.toInt()); st.gravity = Gravity.CENTER
+        b.addView(t, LinearLayout.LayoutParams(MATCH, WRAP))
+        b.addView(st, LinearLayout.LayoutParams(MATCH, WRAP))
+        b.isClickable = true
+        b.setOnClickListener { accion() }
+        val lp = LinearLayout.LayoutParams(MATCH, WRAP); lp.topMargin = dp(8)
+        b.layoutParams = lp
+        return b
+    }
+
     // ---------- cuentas que pagó un amigo (no tocan tu dinero) ----------
     private fun renderAmigos() {
-        val b = boton("+ Cuenta que pagó un amigo", 0xFF6A1B9A.toInt())
-        b.setOnClickListener { cuentaAmigo() }
-        val lpB = LinearLayout.LayoutParams(MATCH, dp(48)); lpB.topMargin = dp(12)
-        root.addView(b, lpB)
         root.addView(texto("Para repartir una cuenta que pagó otra persona y mandarles el detalle. No cambia tus ingresos ni tus gastos; lo que tú le pagues, regístralo aparte como gasto.", 12f, Ui.SUB))
         val l = CuentasAmigos.lista(this)
         if (l.isEmpty()) {
