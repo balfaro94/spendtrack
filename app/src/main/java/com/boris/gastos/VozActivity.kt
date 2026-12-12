@@ -98,30 +98,50 @@ class VozActivity : Activity() {
         scroll.addView(chat)
         raiz.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
 
-        val fila = LinearLayout(this)
-        fila.orientation = LinearLayout.HORIZONTAL
-        fila.gravity = Gravity.CENTER_VERTICAL
+        // Caja para escribir al estilo de un chat: texto arriba, botones abajo a la derecha
+        val caja = LinearLayout(this)
+        caja.orientation = LinearLayout.VERTICAL
+        val gc = GradientDrawable()
+        gc.setColor(0xFF222A31.toInt())
+        gc.setStroke(dp(1), 0x33FFFFFF)
+        gc.cornerRadius = dp(22).toFloat()
+        caja.background = gc
+        caja.setPadding(dp(14), dp(8), dp(8), dp(8))
         entrada = EditText(this)
         entrada.hint = "O escríbelo aquí…"
         entrada.setTextColor(Ui.TXT)
         entrada.setHintTextColor(Ui.SUB)
-        entrada.imeOptions = EditorInfo.IME_ACTION_SEND
-        entrada.setSingleLine()
-        entrada.setOnEditorActionListener { _, _, _ -> enviarTexto(); true }
-        fila.addView(entrada, LinearLayout.LayoutParams(0, WRAP, 1f))
-        val enviar = boton("➤", Ui.PISTA)
-        enviar.setOnClickListener { enviarTexto() }
-        fila.addView(enviar, LinearLayout.LayoutParams(dp(48), dp(48)))
+        entrada.background = null
+        entrada.textSize = 16f
+        entrada.minLines = 2
+        entrada.maxLines = 4
+        entrada.gravity = Gravity.TOP or Gravity.START
+        entrada.inputType = android.text.InputType.TYPE_CLASS_TEXT or
+            android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        caja.addView(entrada, LinearLayout.LayoutParams(MATCH, WRAP))
+
+        val botones = LinearLayout(this)
+        botones.orientation = LinearLayout.HORIZONTAL
+        botones.gravity = Gravity.CENTER_VERTICAL or Gravity.END
         val mic = android.widget.ImageView(this)
         mic.setImageResource(R.drawable.ic_mic)
-        mic.setPadding(dp(16), dp(16), dp(16), dp(16))
+        mic.setPadding(dp(11), dp(11), dp(11), dp(11))
         val gm = GradientDrawable(); gm.shape = GradientDrawable.OVAL; gm.setColor(Ui.ACENTO)
         mic.background = gm
         mic.contentDescription = "Hablar"
         mic.setOnClickListener { escucharDespues = true; escuchar() }
-        val lpM = LinearLayout.LayoutParams(dp(60), dp(60)); lpM.marginStart = dp(8)
-        fila.addView(mic, lpM)
-        raiz.addView(fila)
+        botones.addView(mic, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val enviar = texto("↑", 20f, 0xFF101418.toInt(), true)
+        enviar.gravity = Gravity.CENTER
+        val ge = GradientDrawable(); ge.shape = GradientDrawable.OVAL; ge.setColor(0xFFFFFFFF.toInt())
+        enviar.background = ge
+        enviar.contentDescription = "Enviar"
+        enviar.setOnClickListener { enviarTexto() }
+        val lpE = LinearLayout.LayoutParams(dp(44), dp(44)); lpE.marginStart = dp(10)
+        botones.addView(enviar, lpE)
+        caja.addView(botones, LinearLayout.LayoutParams(MATCH, WRAP))
+        val lpC = LinearLayout.LayoutParams(MATCH, WRAP); lpC.topMargin = dp(8)
+        raiz.addView(caja, lpC)
         val alto = (resources.displayMetrics.heightPixels * 0.62).toInt()
         val lpR = android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, alto)
         lpR.gravity = Gravity.BOTTOM

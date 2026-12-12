@@ -10,7 +10,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** El campo de monto también es calculadora: "120+35.50-10" → 145.50 */
+/** El campo de monto también suma y resta: "120+35.50-10" → 145.50 */
 object Calculadora {
 
     /** Evalúa sumas, restas, multiplicaciones y divisiones. null si la operación no es válida. */
@@ -20,8 +20,8 @@ object Calculadora {
         if (t.isEmpty()) return null
         // "1,250.50" → coma de miles; "12,50" → coma decimal
         t = if (t.contains('.') && t.contains(',')) t.replace(",", "") else t.replace(',', '.')
-        while (t.isNotEmpty() && t.last() in "+-*/") t = t.dropLast(1)   // "120+" mientras escribes
-        if (t.isEmpty()) return null
+        while (t.isNotEmpty() && t.last() in "+-") t = t.dropLast(1)   // "120+" mientras escribes
+        if (t.isEmpty() || t.any { it !in "0123456789.+-" }) return null   // solo sumas y restas
         return try {
             val p = Parser(t)
             val v = p.expr()
@@ -60,11 +60,10 @@ object Calculadora {
         }
     }
 
-    fun esOperacion(texto: String) = texto.drop(1).any { it in "+-*/×÷x" }
+    fun esOperacion(texto: String) = texto.drop(1).any { it in "+-" }
 
     /**
-     * Convierte el campo en calculadora: teclado con números y signos, una fila de botones
-     * + − × ÷ y debajo el resultado en vivo.
+     * Convierte el campo en calculadora de sumas y restas: botones + y − y debajo el resultado en vivo.
      */
     fun preparar(ctx: Context, campo: EditText, cont: LinearLayout) {
         campo.inputType = InputType.TYPE_CLASS_PHONE
@@ -72,7 +71,7 @@ object Calculadora {
 
         val fila = LinearLayout(ctx)
         fila.orientation = LinearLayout.HORIZONTAL
-        for ((etq, signo) in listOf("+" to "+", "−" to "-", "×" to "*", "÷" to "/", "⌫" to "")) {
+        for ((etq, signo) in listOf("+" to "+", "−" to "-")) {
             val b = TextView(ctx)
             b.text = etq
             b.textSize = 18f
@@ -85,7 +84,7 @@ object Calculadora {
                 if (signo.isEmpty()) {
                     if (txt.isNotEmpty()) txt.delete(txt.length - 1, txt.length)
                 } else {
-                    if (txt.isNotEmpty() && txt.last() in "+-*/") txt.replace(txt.length - 1, txt.length, signo)
+                    if (txt.isNotEmpty() && txt.last() in "+-") txt.replace(txt.length - 1, txt.length, signo)
                     else if (txt.isNotEmpty() || signo == "-") txt.append(signo)
                 }
                 campo.setSelection(campo.text.length)

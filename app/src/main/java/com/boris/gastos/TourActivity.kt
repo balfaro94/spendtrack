@@ -319,7 +319,7 @@ class TourActivity : Activity() {
         agregarDemo(t)
         pasos(
             "Toca \"+ Gasto\", escribe el monto y escoge la categoría.",
-            "🧮 El campo de monto es calculadora: escribe 12.50+8-2 y se guarda el resultado (18.50). Usa los botones + − × ÷ si tu teclado no los muestra.",
+            "🧮 El campo de monto es calculadora: escribe 12.50+8-2 y se guarda el resultado (18.50). Usa los botones + y − si tu teclado no los muestra.",
             "La nota es opcional, salvo en categorías que marques como \"nota obligatoria\".",
             "¿Te equivocaste? En Movimientos toca el gasto para editarlo o borrarlo."
         )
