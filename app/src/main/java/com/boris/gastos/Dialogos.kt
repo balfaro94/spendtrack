@@ -104,17 +104,24 @@ object Dialogos {
                 spFuente = sp
             }
             esPago -> {
-                cont.addView(etiqueta(ctx, "Tarjeta que pagas"))
-                val selT = tarjetas.indexOfFirst { it.id == (existente?.destino ?: tarjetaPago ?: "") }
-                val spD = spinner(ctx, tarjetas.map { conDisp(it) }, if (selT >= 0) selT else 0)
-                cont.addView(spD)
-                spDestino = spD
-                cont.addView(etiqueta(ctx, "¿Desde dónde pagas?"))
-                opcionesFuente = cuentas.map { it.id } + ""
+                // Transferencia entre tus cuentas y tarjetas (incluye pagar una tarjeta). No es gasto ni ingreso.
+                cont.addView(etiqueta(ctx, "¿De dónde sale?"))
+                opcionesFuente = todas.map { it.id } + ""
                 val sel = opcionesFuente.indexOf(existente?.fuente ?: fuentePre ?: Fuentes.EFECTIVO)
-                val sp = spinner(ctx, cuentas.map { conDisp(it) } + "Otra cuenta (no descontar)", if (sel >= 0) sel else 0)
+                val sp = spinner(ctx, todas.map { conDisp(it) } + "Otra cuenta fuera de la app (no descontar)", if (sel >= 0) sel else 0)
                 cont.addView(sp)
                 spFuente = sp
+                cont.addView(etiqueta(ctx, "¿A dónde va?"))
+                val preD = existente?.destino ?: tarjetaPago ?: (tarjetas.firstOrNull()?.id ?: todas.getOrNull(1)?.id ?: "")
+                val selT = todas.indexOfFirst { it.id == preD }
+                val spD = spinner(ctx, todas.map { conDisp(it) }, if (selT >= 0) selT else 0)
+                cont.addView(spD)
+                spDestino = spD
+                val n = TextView(ctx)
+                n.text = "Es una transferencia entre tus cuentas: baja el disponible de una y sube el de la otra. No cuenta como gasto ni como ingreso."
+                n.textSize = 12f
+                n.setPadding(0, Ui.dp(ctx, 6), 0, 0)
+                cont.addView(n)
             }
             else -> {
                 cont.addView(etiqueta(ctx, "¿A dónde entra?"))
@@ -169,7 +176,7 @@ object Dialogos {
         builder
             .setTitle(
                 when {
-                    esPago -> if (existente != null) "Editar pago de tarjeta" else "Pago de tarjeta"
+                    esPago -> if (existente != null) "Editar transferencia" else "Transferir / pagar tarjeta"
                     existente != null -> if (esGasto) "Editar gasto" else "Editar ingreso"
                     esGasto -> "Nuevo gasto"
                     else -> "Agregar ingreso"
@@ -195,8 +202,10 @@ object Dialogos {
                 val v = Calculadora.evaluar(txt)
                 val cat = spCat?.selectedItem?.toString() ?: ""
                 val fuenteId = if (fuenteSpinner != null) opciones.getOrNull(fuenteSpinner.selectedItemPosition) ?: Fuentes.EFECTIVO else Fuentes.EFECTIVO
-                val destinoId = if (esPago && destinoSpinner != null) tarjetas.getOrNull(destinoSpinner.selectedItemPosition)?.id ?: "" else ""
-                if (v == null || v <= 0.0) {
+                val destinoId = if (esPago && destinoSpinner != null) todas.getOrNull(destinoSpinner.selectedItemPosition)?.id ?: "" else ""
+                if (esPago && destinoId == fuenteId) {
+                    android.widget.Toast.makeText(act, "El origen y el destino son la misma cuenta", android.widget.Toast.LENGTH_LONG).show()
+                } else if (v == null || v <= 0.0) {
                     monto.error = if (Calculadora.esOperacion(txt)) "Revisa la operación" else "Monto inválido"
                 } else if (esGasto && cats.firstOrNull { it.nombre == cat }?.notaObligatoria == true && nota.text.toString().isBlank()) {
                     nota.error = "Escribe en qué fue el gasto"

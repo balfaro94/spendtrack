@@ -187,6 +187,7 @@ object Interprete {
             val aLaTarjeta = listOf("a la $term", "a mi $term", "al $term", "a la tarjeta $term", "a mi tarjeta $term", "a la tarjeta", "a mi tarjeta", "a $term")
             if (aLaTarjeta.any { contiene(t, it) } || contiene(t, "pago de tarjeta") || contiene(t, "pago de la tarjeta")) return "pago"
         }
+        if (listOf("transferi", "transferencia", "pase dinero", "movi dinero", "movi").any { contiene(t, it) }) return "pago"
         if (PALABRAS_INGRESO.any { contiene(t, it) }) return "ingreso"
         if (PALABRAS_GASTO.any { contiene(t, it) }) return "gasto"
         if (contiene(t, "gasto")) return "gasto"

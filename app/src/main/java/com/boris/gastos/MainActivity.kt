@@ -216,7 +216,7 @@ class MainActivity : Activity() {
             PasoGuia({ gIngreso }, "Registrar un ingreso", "Aquí puedes agregar lo que te entra: salario, quincena, una venta… 🧮 El monto también es calculadora: escribe 300+150 y se guarda 450."),
             PasoGuia({ gGasto }, "Registrar un gasto", "Aquí puedes anotar un gasto: monto, categoría y con qué pagaste. 🧮 El monto suma y resta solo (ej. 12.50+8-2) y también puedes dividir la cuenta con amigos."),
             PasoGuia({ gVoz }, "Asistente de voz", "Aquí puedes decirlo en vez de escribirlo: \"gasté 10 dólares en efectivo en almuerzo\". Si le falta algo, te pregunta; puedes contestar tocando una opción. Si está hablando, toca el micrófono para interrumpirla."),
-            PasoGuia({ gFuentes }, "Tus fuentes", "Aquí ves cuánto tienes disponible en efectivo y en cada tarjeta. Toca una para ver solo sus gráficos y movimientos."),
+            PasoGuia({ gFuentes }, "Tus fuentes", "Aquí ves cuánto tienes disponible en efectivo y en cada tarjeta. Toca una para ver solo sus gráficos y movimientos. Con \"⇄ Transferir / pagar\" mueves dinero entre ellas sin que cuente como gasto."),
             PasoGuia({ gAgregarFuente }, "Agregar tarjetas", "Aquí puedes agregar tus tarjetas de crédito: nombre, banco, color, tu tope de gasto y apodos para la voz."),
             PasoGuia({ gCobrar }, "Por cobrar", "Aquí llevas lo que te deben, ordenado por cobro (ej. \"TV para papá\") con lo que falta y los abonos de cada persona. Puedes hacer un cobro a varios, una cuenta que pagó un amigo, editar, archivar o borrar, y mandar el detalle por WhatsApp."),
             PasoGuia({ gCat }, "Gastos por categoría", "Aquí ves en qué se te va el dinero. Las metas por categoría aparecen justo debajo."),
@@ -432,8 +432,8 @@ class MainActivity : Activity() {
         fb.orientation = LinearLayout.HORIZONTAL
         val lpFb = LinearLayout.LayoutParams(MATCH, WRAP); lpFb.topMargin = dp(10)
         fb.layoutParams = lpFb
-        if (fuentes.any { it.esCredito }) {
-            val bPago = boton("Pagar tarjeta", 0xFF1565C0.toInt())
+        if (fuentes.size > 1) {
+            val bPago = boton("⇄ Transferir / pagar", 0xFF1565C0.toInt())
             bPago.textSize = 14f
             bPago.setOnClickListener { Dialogos.agregar(this, "pago", mes) { if (it) render() } }
             val lpP = LinearLayout.LayoutParams(0, dp(44), 1f); lpP.marginEnd = dp(6)
@@ -539,6 +539,28 @@ class MainActivity : Activity() {
             }
         }
         root.addView(cat)
+
+        // Transferencias del mes (no cuentan como gasto)
+        val transf = delMes.filter { it.tipo == "pago" && pasaFiltro(it) }
+        if (transf.isNotEmpty()) {
+            val tc = tarjeta()
+            val cabT = LinearLayout(this)
+            cabT.orientation = LinearLayout.HORIZONTAL
+            cabT.addView(texto("⇄ Transferencias", 16f, Ui.TXT, true), peso())
+            cabT.addView(texto(Fmt.money(transf.sumOf { it.monto }), 16f, 0xFF64B5F6.toInt(), true))
+            tc.addView(cabT)
+            tc.addView(texto("Dinero que moviste entre tus cuentas y tarjetas. No cuenta como gasto.", 12f, Ui.SUB))
+            for (m in transf.sortedByDescending { it.fecha }) {
+                val f = LinearLayout(this)
+                f.orientation = LinearLayout.HORIZONTAL
+                f.setPadding(0, dp(6), 0, 0)
+                f.addView(texto("${Fuentes.nombre(this, m.fuente)} → ${Fuentes.nombre(this, m.destino)}", 13f, Ui.TXT), peso())
+                f.addView(texto(Fmt.money(m.monto), 13f, Ui.SUB))
+                f.setOnClickListener { Dialogos.agregar(this, "pago", mes, m) { if (it) render() } }
+                tc.addView(f)
+            }
+            root.addView(tc)
+        }
 
         // Metas por categoría
         val conMeta = Categorias.lista(this).filter { it.meta > 0 }
@@ -651,12 +673,12 @@ class MainActivity : Activity() {
             val tituloMov = when {
                 esGasto -> m.categoria
                 esPrestamo -> "Cuenta dividida · ${m.categoria}"
-                esPago -> "Pago a ${Fuentes.nombre(this, m.destino)}"
+                esPago -> "⇄ ${Fuentes.nombre(this, m.fuente)} → ${Fuentes.nombre(this, m.destino)}"
                 else -> "Ingreso"
             }
             izq.addView(texto(tituloMov, 14f, Ui.TXT, true))
             var sub = df.format(java.util.Date(m.fecha))
-            if (esPago) sub += " · desde ${Fuentes.nombre(this, m.fuente)}"
+            if (esPago) sub += " · transferencia (no es gasto)"
             else if (variasFuentes) sub += " · ${Fuentes.nombre(this, m.fuente)}"
             if (m.nota.isNotEmpty()) sub += " · ${m.nota}"
             izq.addView(texto(sub, 12f, Ui.SUB))

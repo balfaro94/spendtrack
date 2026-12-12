@@ -113,13 +113,14 @@ object Fuentes {
 
     /** Tarjeta: lo gastado menos lo pagado. Negativo = saldo a favor. */
     fun usado(f: Fuente, movs: List<Movimiento>): Double =
-        movs.filter { Store.esSalida(it) && it.fuente == f.id }.sumOf { it.monto } -
+        movs.filter { (Store.esSalida(it) || it.tipo == "pago") && it.fuente == f.id }.sumOf { it.monto } -
             movs.filter { it.tipo == "pago" && it.destino == f.id }.sumOf { it.monto }
 
     /** Cuánto queda disponible en la fuente. */
     fun disponible(f: Fuente, movs: List<Movimiento>): Double =
         if (f.esCredito) f.limite - usado(f, movs)
-        else movs.filter { it.tipo == "ingreso" && it.fuente == f.id }.sumOf { it.monto } -
+        else movs.filter { it.tipo == "ingreso" && it.fuente == f.id }.sumOf { it.monto } +
+            movs.filter { it.tipo == "pago" && it.destino == f.id }.sumOf { it.monto } -
             movs.filter { (Store.esSalida(it) || it.tipo == "pago") && it.fuente == f.id }.sumOf { it.monto }
 
     /** Lo que ha entrado a una cuenta (para dibujar su gráfico). */

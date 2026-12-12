@@ -397,7 +397,7 @@ class TourActivity : Activity() {
             "Toca ⚙ → \"Fuentes y tarjetas\" y agrega tus tarjetas: nombre, banco, color, tu tope y apodos para la voz (ej. \"la negra\").",
             "El tope lo decides tú, no tiene que ser el límite del banco. Úsalo para ponerte un máximo de gasto.",
             "Al registrar un gasto, eliges con qué pagaste. El ingreso eliges a qué cuenta entra.",
-            "Con \"Pagar tarjeta\" el pago se suma al disponible al instante. Si pagas de más, verás saldo a favor.",
+            "Con \"⇄ Transferir / pagar\" mueves dinero entre tus cuentas y tarjetas (ej. efectivo → Visa, o Visa → Mastercard). Baja de una y sube en la otra, y no cuenta como gasto. Si pagas de más una tarjeta, verás saldo a favor.",
             "Toca una fuente en la pantalla principal para ver solo sus gráficos y movimientos."
         )
     }
