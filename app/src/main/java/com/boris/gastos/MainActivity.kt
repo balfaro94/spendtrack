@@ -69,10 +69,15 @@ class MainActivity : Activity() {
         alVolver()
     }
 
+    private var mesHoy = Store.monthKey(System.currentTimeMillis())
+
     private fun alVolver() {
         if (Ui.elegir(this) !== Ui.paleta) { recreate(); return }   // cambió el tema (o la hora en modo automático)
+        val hoy = Store.monthKey(System.currentTimeMillis())
+        if (hoy != mesHoy) { if (mes == mesHoy) mes = hoy; mesHoy = hoy }   // ej. llegó el 1 de enero con la app abierta
         render()
         if (!guiaActiva && ofrecerRestaurar()) return
+        if (!guiaActiva && preguntarArrastre()) return
         if (!guiaActiva && pedirNombreSiFalta()) return
         val pide = getSharedPreferences("gastos", MODE_PRIVATE).getBoolean("verGuia", false)
         if (!guiaActiva && (!TourActivity.yaVisto(this) || pide)) {
@@ -145,6 +150,21 @@ class MainActivity : Activity() {
      * Pregunta el nombre una vez si no lo tiene, sea instalación nueva o alguien que ya usaba la app.
      * Devuelve true si mostró la pregunta (la guía espera a que conteste).
      */
+    /** Modo manual: al empezar el mes pregunta si pasar lo que sobró. */
+    private fun preguntarArrastre(): Boolean {
+        val hoy = Store.monthKey(System.currentTimeMillis())
+        if (Store.arrastreAutomatico(this) || Store.arrastreDecidido(this, hoy) != null) return false
+        val sobro = Store.saldoAnterior(this, Store.all(this), hoy, ignorarDecisionDelMes = true)
+        if (sobro <= 0.005) { Store.decidirArrastre(this, hoy, false); return false }
+        AlertDialog.Builder(this, Ui.temaDialogo)
+            .setTitle("Nuevo mes 📅")
+            .setMessage("Te sobraron ${Fmt.money(sobro)} de ${Fmt.mes(hoy - 1)}. ¿Los pasas a ${Fmt.mes(hoy)}? Se suman a tu 100% del mes (no se duplica tu efectivo).")
+            .setPositiveButton("Sí, pasarlos") { _, _ -> Store.decidirArrastre(this, hoy, true); alVolver() }
+            .setNegativeButton("No, empezar en cero") { _, _ -> Store.decidirArrastre(this, hoy, false); alVolver() }
+            .setCancelable(false).show()
+        return true
+    }
+
     private val REQ_RESTAURAR = 41
 
     /** La primera vez que se abre sin datos: ofrece restaurar un respaldo antes de todo lo demás. */
@@ -373,7 +393,9 @@ class MainActivity : Activity() {
         root.removeAllViews()
         val todos = Store.all(this)
         val delMes = Store.delMes(todos, mes)
-        val ingreso = Store.ingresos(delMes)
+        val saldoPrev = Store.saldoAnterior(this, todos, mes)
+        val ingresosMes = Store.ingresos(delMes)
+        val ingreso = ingresosMes + saldoPrev          // la base del 100% incluye lo que sobró del mes anterior
         val gastado = Store.gastos(delMes)
         val restante = ingreso - gastado
 
@@ -444,8 +466,12 @@ class MainActivity : Activity() {
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         col.setPadding(dp(16), 0, 0, 0)
-        col.addView(texto("Ingresos", 12f, Ui.SUB))
-        col.addView(texto(Fmt.money(ingreso), 18f, Ui.TXT, true))
+        if (saldoPrev > 0.005) {
+            col.addView(texto("Saldo del mes anterior", 12f, Ui.SUB))
+            col.addView(texto(Fmt.money(saldoPrev), 15f, Ui.TXT, true))
+        }
+        col.addView(texto(if (saldoPrev > 0.005) "Ingresos de este mes" else "Ingresos", 12f, Ui.SUB))
+        col.addView(texto(Fmt.money(ingresosMes), 18f, Ui.TXT, true))
         col.addView(texto("Gastado", 12f, Ui.SUB))
         col.addView(texto(Fmt.money(gastado), 18f, Ui.ROJO, true))
         col.addView(texto("Restante", 12f, Ui.SUB))

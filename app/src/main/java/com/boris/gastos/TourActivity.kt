@@ -303,7 +303,8 @@ class TourActivity : Activity() {
         pasos(
             "Toca \"+ Ingreso\" y pon lo que recibes: salario, quincena, un pago extra…",
             "Puedes agregar varios ingresos en el mes; se suman.",
-            "Cada gasto se resta: el verde es lo que te queda y el rojo lo que ya gastaste."
+            "Cada gasto se resta: el verde es lo que te queda y el rojo lo que ya gastaste.",
+            "Lo que te sobra pasa solo al mes siguiente como \"Saldo del mes anterior\" (no lo vuelvas a registrar como ingreso). Si prefieres que te pregunte cada mes, cámbialo en ⚙ → Saldo del mes anterior."
         )
     }
 

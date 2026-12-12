@@ -79,6 +79,33 @@ object Store {
         return c.get(Calendar.YEAR) * 12 + c.get(Calendar.MONTH)
     }
 
+    // ---------- saldo que pasa de un mes al siguiente ----------
+    fun arrastreAutomatico(ctx: Context) =
+        ctx.getSharedPreferences("gastos", Context.MODE_PRIVATE).getBoolean("arrastreAuto", true)
+
+    /** null = todavía no se ha decidido (modo manual). */
+    fun arrastreDecidido(ctx: Context, mes: Int): Boolean? {
+        if (arrastreAutomatico(ctx)) return true
+        val p = ctx.getSharedPreferences("gastos", Context.MODE_PRIVATE)
+        return if (p.contains("arrastre_$mes")) p.getBoolean("arrastre_$mes", false) else null
+    }
+
+    fun decidirArrastre(ctx: Context, mes: Int, si: Boolean) =
+        ctx.getSharedPreferences("gastos", Context.MODE_PRIVATE).edit().putBoolean("arrastre_$mes", si).apply()
+
+    /** Lo que sobró hasta antes de [mes] (solo lo positivo), según lo que decidiste arrastrar cada mes. */
+    fun saldoAnterior(ctx: Context, list: List<Movimiento>, mes: Int, ignorarDecisionDelMes: Boolean = false): Double {
+        if (list.isEmpty()) return 0.0
+        val inicio = list.minOf { monthKey(it.fecha) }
+        var corrido = 0.0
+        for (k in inicio until mes) {
+            val del = delMes(list, k)
+            val base = (if (arrastreDecidido(ctx, k) == true) corrido else 0.0) + ingresos(del) - gastos(del)
+            corrido = base.coerceAtLeast(0.0)
+        }
+        return if (ignorarDecisionDelMes || arrastreDecidido(ctx, mes) == true) corrido else 0.0
+    }
+
     fun delMes(list: List<Movimiento>, key: Int) = list.filter { monthKey(it.fecha) == key }
 
     fun ingresos(list: List<Movimiento>) = list.filter { it.tipo == "ingreso" }.sumOf { it.monto }

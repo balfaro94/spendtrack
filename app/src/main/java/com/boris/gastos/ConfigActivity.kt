@@ -75,6 +75,13 @@ class ConfigActivity : Activity() {
                 .setNegativeButton("Cancelar", null).show()
         }
 
+        val auto = Store.arrastreAutomatico(this)
+        opcion(g0, "📅", "Saldo del mes anterior", if (auto) "Automático: lo que sobra pasa solo al mes siguiente" else "Manual: te pregunto al empezar cada mes", null) {
+            getSharedPreferences("gastos", MODE_PRIVATE).edit().putBoolean("arrastreAuto", !auto).apply()
+            android.widget.Toast.makeText(this, if (auto) "Ahora te preguntaré cada mes" else "Ahora pasa solo cada mes", android.widget.Toast.LENGTH_SHORT).show()
+            recreate()
+        }
+
         val on = Semanal.activo(this)
         opcion(g0, "🗓️", "Avisos de los domingos", if (on) "Activados: resumen de tu semana y cobros pendientes" else "Desactivados", null) {
             Semanal.activar(this, !on)
