@@ -68,6 +68,33 @@ object Store {
     fun contarCategoria(ctx: Context, nombre: String) =
         all(ctx).count { it.tipo == "gasto" && it.categoria == nombre }
 
+    /** Busca un movimiento igual (tipo, monto, cuenta, categoría o destino) del mismo día. */
+    fun posibleDuplicado(ctx: Context, m: Movimiento): Movimiento? {
+        val dia = java.util.Calendar.getInstance().apply { timeInMillis = m.fecha }
+        fun mismoDia(t: Long): Boolean {
+            val c = java.util.Calendar.getInstance().apply { timeInMillis = t }
+            return c.get(java.util.Calendar.YEAR) == dia.get(java.util.Calendar.YEAR) &&
+                c.get(java.util.Calendar.DAY_OF_YEAR) == dia.get(java.util.Calendar.DAY_OF_YEAR)
+        }
+        return all(ctx).filter {
+            it.id != m.id && it.tipo == m.tipo && abs(it.monto - m.monto) < 0.005 && it.fuente == m.fuente &&
+                (m.tipo != "gasto" || it.categoria == m.categoria) &&
+                (m.tipo != "pago" || it.destino == m.destino) &&
+                mismoDia(it.fecha)
+        }.maxByOrNull { it.id }
+    }
+
+    fun descripcionCorta(ctx: Context, m: Movimiento): String {
+        val hora = java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date(m.id))
+        val que = when (m.tipo) {
+            "gasto" -> m.categoria
+            "pago" -> "transferencia a ${Fuentes.nombre(ctx, m.destino)}"
+            else -> "ingreso"
+        }
+        return "${Fmt.money(m.monto)} · $que · ${Fuentes.nombre(ctx, m.fuente)}" +
+            (if (m.nota.isNotBlank()) " · ${m.nota}" else "") + " (registrado a las $hora)"
+    }
+
     fun delete(ctx: Context, id: Long) {
         save(ctx, all(ctx).filter { it.id != id })
     }

@@ -420,6 +420,11 @@ class VozActivity : Activity() {
                 if (b.deudor == null) b.nota = texto.trim().replaceFirstChar { it.uppercase() }
                 if (b.monto == null) b.monto = Interprete.monto(texto)?.first
             }
+            "duplicado" -> {
+                if (Interprete.esSi(texto)) { duplicadoConfirmado = true; guardar() }
+                else { b = Borrador(); pregunta("mas", "Ok, no lo guardé porque era repetido. ¿Algo más?") }
+                return
+            }
             "confirmar", "corregir" -> {
                 if (esperando == "confirmar" && Interprete.esSi(texto)) { guardar(); return }
                 // "no, la nota está mal" → pregunta solo ese dato; "no" solo → pregunta qué cambiar;
@@ -660,9 +665,21 @@ class VozActivity : Activity() {
         pregunta("confirmar", s)
     }
 
+    private var duplicadoConfirmado = false
+
     private fun guardar() {
         val ahora = System.currentTimeMillis()
         val monto = b.monto ?: return
+        if (!duplicadoConfirmado && b.tipo != null && b.deudor == null) {
+            val prueba = Movimiento(ahora, b.tipo!!, monto, if (b.tipo == "gasto") b.cat?.nombre ?: "" else "", "", ahora,
+                b.fuente?.id ?: (if (b.tipo == "pago") "" else Fuentes.EFECTIVO), b.destino?.id ?: "")
+            val dup = Store.posibleDuplicado(this, prueba)
+            if (dup != null) {
+                pregunta("duplicado", "Ojo: hoy ya registraste uno igual, ${Store.descripcionCorta(this, dup)}. ¿Lo guardo de todos modos?")
+                return
+            }
+        }
+        duplicadoConfirmado = false
         when (b.tipo) {
             "gasto" -> {
                 val m = Movimiento(ahora, "gasto", monto, b.cat?.nombre ?: "", b.nota ?: "", ahora, b.fuente?.id ?: Fuentes.EFECTIVO)

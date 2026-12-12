@@ -236,6 +236,22 @@ object Dialogos {
                     if (dividirChk != null && dividirChk.isChecked) {
                         paraDividir = m
                     } else {
+                        val dup = if (existente == null) Store.posibleDuplicado(act, m) else null
+                        if (dup != null) {
+                            // Parece repetido: confirma antes de guardar
+                            AlertDialog.Builder(act, Ui.temaDialogo)
+                                .setTitle("¿Lo registraste dos veces? 🤔")
+                                .setMessage("Hoy ya tienes uno igual:\n\n${Store.descripcionCorta(act, dup)}\n\n¿Guardarlo de todos modos?")
+                                .setPositiveButton("Sí, guardar") { _, _ ->
+                                    Store.add(act, m)
+                                    guardado = true
+                                    if (esGasto) avisarMeta(act, m)
+                                    dlg.dismiss()
+                                }
+                                .setNegativeButton("No, es repetido") { _, _ -> dlg.dismiss() }
+                                .show()
+                            return@setOnClickListener
+                        }
                         if (existente != null) Store.update(act, m) else Store.add(act, m)
                         guardado = true
                         if (esGasto) avisarMeta(act, m)
