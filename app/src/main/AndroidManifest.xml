@@ -138,6 +138,18 @@
         </receiver>
 
         <receiver
+            android:name=".PanelWidget"
+            android:exported="false"
+            android:label="@string/w_panel_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_panel_info" />
+        </receiver>
+
+        <receiver
             android:name=".VozWidget"
             android:exported="false"
             android:label="@string/widget_voz_nombre">

@@ -9,4 +9,6 @@
     <string name="w_gas_nombre">Mis Gastos · Gasto</string>
     <string name="w_tra_nombre">Mis Gastos · Transferencia</string>
     <string name="w_accion_desc">Un toque para registrar sin abrir la app</string>
+    <string name="w_panel_nombre">Mis Gastos · Panel</string>
+    <string name="w_panel_desc">Voz, gasto, ingreso y transferencia en un solo widget</string>
 </resources>

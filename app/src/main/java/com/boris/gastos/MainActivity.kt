@@ -246,7 +246,7 @@ class MainActivity : Activity() {
             PasoGuia({ gCobrar }, "Por cobrar", "Aquí llevas lo que te deben, ordenado por cobro (ej. \"TV para papá\") con lo que falta y los abonos de cada persona. Puedes hacer un cobro a varios, una cuenta que pagó un amigo, editar, archivar o borrar, y mandar el detalle por WhatsApp."),
             PasoGuia({ gCat }, "Gastos por categoría", "Aquí ves en qué se te va el dinero. Las metas por categoría aparecen justo debajo."),
             PasoGuia({ gMov }, "Movimientos", "Aquí está todo lo que registraste en el mes. Toca uno para editarlo o borrarlo."),
-            PasoGuia({ null }, "Agrega los widgets 📱", "Mantén presionada tu pantalla de inicio → Widgets → Mis Gastos:\n\n💳 Mis Gastos (2×2): total de débito y efectivo, y total de tarjetas de crédito (cambia con ‹ ›).\n\n🎯 Metas (4×1): lo que te queda de la meta de hasta 4 categorías.\n\n➕ ➖ ⇄ 🎙 (1×1): un botón para ingreso, gasto, transferencia o el asistente de voz, sin abrir la app.")
+            PasoGuia({ null }, "Agrega los widgets 📱", "Mantén presionada tu pantalla de inicio → Widgets → Mis Gastos:\n\n💳 Mis Gastos (2×2): total de débito y efectivo, y total de tarjetas de crédito (cambia con ‹ ›).\n\n🎯 Metas (4×1): lo que te queda de la meta de hasta 4 categorías.\n\n➕ ➖ ⇄ 🎙 (1×1): un botón para ingreso, gasto, transferencia o el asistente de voz, sin abrir la app.\n\n🎛 Panel (4×1): los cuatro botones juntos.")
         )
         val contenido = findViewById<android.widget.FrameLayout>(android.R.id.content)
         val guia = GuiaOverlay(this, pasos, { v, listo ->
