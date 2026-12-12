@@ -51,7 +51,7 @@ class MetasWidget : AppWidgetProvider() {
                 // Solo el anillo: el color dice si vas bien (color de la categoría), cerca (naranja) o pasado (rojo)
                 // Lo que queda va dentro del aro; el color del aro dice si vas bien, cerca o pasado
                 val resto = c.meta - g
-                val monto = if (pasado) "-" + Fmt.money(-resto) else Fmt.money(resto)
+                val monto = Fmt.entero(resto)
                 rv.setImageViewBitmap(IMGS[i], Draw.bitmapDona(valores, colores, monto, "", 280, 0.11f))
                 rv.setTextViewText(NOMS[i], c.nombre)
                 rv.setViewVisibility(VALS[i], View.GONE)

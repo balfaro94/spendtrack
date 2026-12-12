@@ -96,6 +96,11 @@ object Fmt {
     fun money(d: Double): String =
         (if (d < 0) "-" else "") + String.format(Locale.US, "$%,.2f", abs(d))
 
+    /** Sin centavos: lo disponible redondea hacia abajo y lo pasado hacia arriba (para no dar de más). */
+    fun entero(d: Double): String =
+        if (d < 0) "-$" + String.format(Locale.US, "%,d", Math.ceil(-d).toLong())
+        else "$" + String.format(Locale.US, "%,d", Math.floor(d).toLong())
+
     fun corto(d: Double): String =
         if (d >= 1000) String.format(Locale.US, "$%.1fk", d / 1000) else String.format(Locale.US, "$%.0f", d)
 
