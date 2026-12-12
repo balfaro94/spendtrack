@@ -251,6 +251,10 @@ class DeudoresActivity : Activity() {
                 startActivity(Intent.createChooser(i, "Compartir la cuenta"))
             }
             bots.addView(comp, LinearLayout.LayoutParams(0, dp(40), 1f))
+            val editarA = boton("Editar", Ui.PISTA)
+            editarA.setOnClickListener { editarCuentaAmigo(c) }
+            val lpEA = LinearLayout.LayoutParams(0, dp(40), 1f); lpEA.marginStart = dp(6)
+            bots.addView(editarA, lpEA)
             val borrar = boton("Borrar", Ui.PISTA)
             borrar.setOnClickListener {
                 AlertDialog.Builder(this, TEMA)
@@ -263,6 +267,98 @@ class DeudoresActivity : Activity() {
             card.addView(bots)
             root.addView(card)
         }
+    }
+
+    private fun editarCobro(c: Cobro) {
+        val b = AlertDialog.Builder(this, TEMA)
+        val cont = contenedor(b.context)
+        val e = EditText(b.context)
+        e.hint = "Nombre del cobro"
+        e.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        e.setText(c.concepto)
+        cont.addView(e)
+        val n = TextView(b.context)
+        n.text = "Para cambiar lo que le toca a alguien, toca su nombre dentro del cobro."
+        n.textSize = 12f
+        n.setPadding(0, dp(8), 0, 0)
+        cont.addView(n)
+        b.setTitle("Editar cobro").setView(cont)
+            .setPositiveButton("Guardar") { _, _ ->
+                val t = e.text.toString().trim()
+                if (t.isNotEmpty()) { Deudas.renombrarCobro(this, c, t); render() }
+            }
+            .setNegativeButton("Cancelar", null).show()
+    }
+
+    private fun editarCuentaAmigo(cu: CuentaAmigo) {
+        val b = AlertDialog.Builder(this, TEMA)
+        val ctx = b.context
+        val c = contenedor(ctx)
+        val concepto = EditText(ctx)
+        concepto.hint = "Lugar o concepto"
+        concepto.setText(cu.concepto)
+        concepto.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        c.addView(concepto)
+        val pagador = EditText(ctx)
+        pagador.hint = "¿Quién pagó?"
+        pagador.setText(cu.pagador)
+        pagador.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        c.addView(pagador)
+        val estado = TextView(ctx); estado.textSize = 13f; estado.setPadding(0, dp(6), 0, dp(6))
+        c.addView(estado)
+        val filas = LinearLayout(ctx); filas.orientation = LinearLayout.VERTICAL
+        c.addView(filas)
+        val nombres = mutableListOf<EditText>()
+        val montos = mutableListOf<EditText>()
+        fun recalcular() { estado.setTextColor(Ui.SUB); estado.text = "Total: ${Fmt.money(montos.sumOf { leer(it) ?: 0.0 })}" }
+        val vig = object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) { recalcular() }
+        }
+        fun agregarFila(n: String, m: Double?) {
+            val f = LinearLayout(ctx); f.orientation = LinearLayout.HORIZONTAL; f.gravity = Gravity.CENTER_VERTICAL
+            val nom = EditText(ctx); nom.hint = "Nombre"; nom.setText(n)
+            nom.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            val mon = campoMonto(ctx, "$", m)
+            mon.addTextChangedListener(vig)
+            val q = TextView(ctx); q.text = "✕"; q.textSize = 18f; q.setPadding(dp(10), 0, dp(4), 0)
+            f.addView(nom, LinearLayout.LayoutParams(0, WRAP, 1.4f))
+            f.addView(mon, LinearLayout.LayoutParams(0, WRAP, 1f))
+            f.addView(q)
+            q.setOnClickListener { filas.removeView(f); nombres.remove(nom); montos.remove(mon); recalcular() }
+            filas.addView(f); nombres.add(nom); montos.add(mon)
+        }
+        for ((n, m) in cu.partes) agregarFila(n, m)
+        recalcular()
+        val mas = Button(ctx); mas.text = "+ Agregar persona"; mas.isAllCaps = false
+        mas.setOnClickListener { agregarFila("", null); recalcular() }
+        c.addView(mas)
+        val sc = ScrollView(ctx); sc.addView(c)
+        val dlg = b.setTitle("Editar cuenta").setView(sc)
+            .setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).create()
+        dlg.setOnShowListener {
+            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val malN = nombres.firstOrNull { it.text.isBlank() }
+                val malM = montos.firstOrNull { (leer(it) ?: 0.0) <= 0.0 }
+                when {
+                    concepto.text.isBlank() -> concepto.error = "Escribe el lugar o concepto"
+                    pagador.text.isBlank() -> pagador.error = "¿Quién pagó?"
+                    nombres.size < 2 -> { estado.text = "Deja al menos 2 personas"; estado.setTextColor(Ui.ROJO) }
+                    malN != null -> malN.error = "Escribe el nombre"
+                    malM != null -> malM.error = "Monto inválido"
+                    else -> {
+                        CuentasAmigos.reemplazar(this, cu.copy(
+                            concepto = concepto.text.toString().trim(),
+                            pagador = pagador.text.toString().trim(),
+                            partes = nombres.indices.map { i -> Pair(nombres[i].text.toString().trim(), leer(montos[i]) ?: 0.0) }
+                        ))
+                        dlg.dismiss(); render()
+                    }
+                }
+            }
+        }
+        dlg.show()
     }
 
     private fun cuentaAmigo() {
@@ -507,6 +603,10 @@ class DeudoresActivity : Activity() {
             }
         }
         bots.addView(comp, LinearLayout.LayoutParams(0, dp(40), 1f))
+        val editar = boton("Editar", Ui.PISTA)
+        editar.setOnClickListener { editarCobro(c) }
+        val lpEd = LinearLayout.LayoutParams(0, dp(40), 1f); lpEd.marginStart = dp(6)
+        bots.addView(editar, lpEd)
         card.addView(bots)
 
         val borrar = texto("Borrar este cobro", 13f, Ui.ROJO)

@@ -212,6 +212,16 @@ object Deudas {
         archivarCobro(ctx, c.clave, false)
     }
 
+    /** Cambia el nombre de un cobro completo (todas sus personas). */
+    fun renombrarCobro(ctx: Context, c: Cobro, nuevo: String) {
+        val ids = c.partes.map { it.second.id }.toSet()
+        guardar(ctx, lista(ctx).map { d -> d.copy(cargos = d.cargos.map { if (it.id in ids) it.copy(concepto = nuevo) else it }) })
+        if (c.movId != 0L) {
+            val m = Store.all(ctx).firstOrNull { it.id == c.movId }
+            if (m != null) Store.update(ctx, m.copy(nota = nuevo))
+        }
+    }
+
     private fun archivadosPrefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun cobroArchivado(ctx: Context, clave: String) =

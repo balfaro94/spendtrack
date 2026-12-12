@@ -49,6 +49,7 @@ object CuentasAmigos {
     }
 
     fun agregar(ctx: Context, c: CuentaAmigo) = guardar(ctx, lista(ctx) + c)
+    fun reemplazar(ctx: Context, c: CuentaAmigo) = guardar(ctx, lista(ctx).map { if (it.id == c.id) c else it })
     fun borrar(ctx: Context, id: Long) = guardar(ctx, lista(ctx).filter { it.id != id })
 
     fun mensaje(c: CuentaAmigo): String {
