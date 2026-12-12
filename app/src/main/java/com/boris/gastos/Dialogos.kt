@@ -71,6 +71,7 @@ object Dialogos {
         monto.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         if (existente != null) monto.setText(String.format(Locale.US, "%.2f", existente.monto))
         cont.addView(monto)
+        Calculadora.preparar(ctx, monto, cont)
 
         // --- Categoría (solo gastos) ---
         val cats = Categorias.lista(act)
@@ -191,12 +192,12 @@ object Dialogos {
         dlg.setOnShowListener {
             dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val txt = monto.text.toString().trim()
-                val v = txt.toDoubleOrNull() ?: txt.replace(",", ".").toDoubleOrNull()
+                val v = Calculadora.evaluar(txt)
                 val cat = spCat?.selectedItem?.toString() ?: ""
                 val fuenteId = if (fuenteSpinner != null) opciones.getOrNull(fuenteSpinner.selectedItemPosition) ?: Fuentes.EFECTIVO else Fuentes.EFECTIVO
                 val destinoId = if (esPago && destinoSpinner != null) tarjetas.getOrNull(destinoSpinner.selectedItemPosition)?.id ?: "" else ""
                 if (v == null || v <= 0.0) {
-                    monto.error = "Monto inválido"
+                    monto.error = if (Calculadora.esOperacion(txt)) "Revisa la operación" else "Monto inválido"
                 } else if (esGasto && cats.firstOrNull { it.nombre == cat }?.notaObligatoria == true && nota.text.toString().isBlank()) {
                     nota.error = "Escribe en qué fue el gasto"
                     nota.requestFocus()
