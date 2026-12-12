@@ -124,6 +124,7 @@ class VozActivity : Activity() {
         botones.orientation = LinearLayout.HORIZONTAL
         botones.gravity = Gravity.CENTER_VERTICAL or Gravity.END
         val mic = android.widget.ImageView(this)
+        micBtn = mic
         mic.setImageResource(R.drawable.ic_mic)
         mic.setPadding(dp(11), dp(11), dp(11), dp(11))
         val gm = GradientDrawable(); gm.shape = GradientDrawable.OVAL; gm.setColor(Ui.ACENTO)
@@ -171,6 +172,8 @@ class VozActivity : Activity() {
 
     override fun onDestroy() {
         tts?.stop(); tts?.shutdown()
+        latido?.cancel()
+        reconocedor?.destroy()
         super.onDestroy()
     }
 
@@ -220,7 +223,98 @@ class VozActivity : Activity() {
         }
     }
 
+    // ---------- escuchar dentro de la app (sin la ventana de Google) ----------
+    private var reconocedor: android.speech.SpeechRecognizer? = null
+    private var escuchando = false
+    private var burbujaVivo: TextView? = null
+    private var latido: android.animation.ObjectAnimator? = null
+    private lateinit var micBtn: android.widget.ImageView
+    private val REQ_MIC = 32
+
     private fun escuchar() {
+        if (escuchando) { reconocedor?.stopListening(); return }
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { escucharConVentana(); return }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
+            return
+        }
+        tts?.stop()
+        val r = reconocedor ?: android.speech.SpeechRecognizer.createSpeechRecognizer(this).also { reconocedor = it }
+        r.setRecognitionListener(object : android.speech.RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { indicador(true) }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            override fun onPartialResults(partialResults: Bundle?) {
+                val t = partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (!t.isNullOrBlank()) burbujaVivo?.text = "🎙 $t…"
+            }
+            override fun onResults(results: Bundle?) {
+                indicador(false)
+                val t = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (t.isNullOrBlank()) { escucharDespues = false; return }
+                escucharDespues = true
+                recibir(t)
+            }
+            override fun onError(error: Int) {
+                indicador(false)
+                escucharDespues = false   // si no dijiste nada, no insiste; toca el micrófono para seguir
+                if (error == android.speech.SpeechRecognizer.ERROR_NETWORK || error == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT)
+                    burbuja("No pude escuchar: revisa tu conexión a internet.", false)
+                else if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
+                    burbuja("Necesito permiso para usar el micrófono.", false)
+            }
+        })
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        val l = Locale.getDefault()
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (l.language == "es") l.toLanguageTag() else "es-419")
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        try { r.startListening(i) } catch (e: Exception) { escucharConVentana() }
+    }
+
+    /** Micrófono rojo latiendo + burbuja "Te escucho…" con lo que vas diciendo. */
+    private fun indicador(on: Boolean) {
+        escuchando = on
+        val g = GradientDrawable(); g.shape = GradientDrawable.OVAL
+        g.setColor(if (on) 0xFFE53935.toInt() else Ui.ACENTO)
+        micBtn.background = g
+        latido?.cancel(); micBtn.scaleX = 1f; micBtn.scaleY = 1f
+        burbujaVivo?.let { chat.removeView(it) }
+        burbujaVivo = null
+        if (on) {
+            latido = android.animation.ObjectAnimator.ofPropertyValuesHolder(
+                micBtn,
+                android.animation.PropertyValuesHolder.ofFloat("scaleX", 1f, 1.15f),
+                android.animation.PropertyValuesHolder.ofFloat("scaleY", 1f, 1.15f)
+            ).apply {
+                duration = 550; repeatCount = android.animation.ValueAnimator.INFINITE
+                repeatMode = android.animation.ValueAnimator.REVERSE; start()
+            }
+            val t = texto("🎙 Te escucho…", 15f, Ui.SUB)
+            t.setTypeface(t.typeface, Typeface.ITALIC)
+            val gb = GradientDrawable(); gb.setColor(0x3300695C); gb.cornerRadius = dp(16).toFloat()
+            gb.setStroke(dp(1), 0x6600695C)
+            t.background = gb
+            t.setPadding(dp(14), dp(10), dp(14), dp(10))
+            val lp = LinearLayout.LayoutParams(WRAP, WRAP); lp.topMargin = dp(8); lp.gravity = Gravity.END; lp.marginStart = dp(48)
+            chat.addView(t, lp)
+            burbujaVivo = t
+            scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC) {
+            if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) escuchar()
+            else escucharConVentana()   // sin permiso, usa la ventana de Google
+        }
+    }
+
+    private fun escucharConVentana() {
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         val l = Locale.getDefault()
