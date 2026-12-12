@@ -308,6 +308,26 @@ class DeudoresActivity : Activity() {
         }
         bots.addView(comp, LinearLayout.LayoutParams(0, dp(40), 1f))
         card.addView(bots)
+
+        val borrar = texto("Borrar este cobro", 13f, Ui.ROJO)
+        borrar.gravity = Gravity.CENTER
+        borrar.setPadding(0, dp(12), 0, dp(2))
+        borrar.setOnClickListener {
+            val abonos = c.cobrado
+            val extra = if (c.movId != 0L)
+                "\n\nLa \"Cuenta dividida\" sigue en tus movimientos; si también quieres quitarla, bórrala desde ahí."
+            else ""
+            AlertDialog.Builder(this, TEMA)
+                .setTitle("¿Borrar \"${c.concepto.ifBlank { "este cobro" }}\"?")
+                .setMessage(
+                    "Se quita de Por cobrar junto con sus personas" +
+                        (if (abonos > 0.005) " y el registro de sus abonos" else "") +
+                        ". Tu disponible no cambia: no se quita ni se pone dinero." + extra
+                )
+                .setPositiveButton("Borrar") { _, _ -> Deudas.borrarCobro(this, c); render() }
+                .setNegativeButton("Cancelar", null).show()
+        }
+        card.addView(borrar, LinearLayout.LayoutParams(MATCH, WRAP))
         return card
     }
 

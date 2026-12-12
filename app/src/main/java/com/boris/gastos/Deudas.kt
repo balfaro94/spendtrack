@@ -197,6 +197,21 @@ object Deudas {
         }.sortedByDescending { it.fecha }
     }
 
+    /**
+     * Borra un cobro hecho por error: quita sus cargos y los abonos ligados a ellos.
+     * No toca tus movimientos: no se quita ni se pone dinero en tu disponible.
+     */
+    fun borrarCobro(ctx: Context, c: Cobro) {
+        val ids = c.partes.map { it.second.id }.toSet()
+        val l = lista(ctx).mapNotNull { d ->
+            val cs = d.cargos.filter { it.id !in ids }
+            val ab = d.abonos.filter { it.cargoId == 0L || it.cargoId !in ids }
+            if (cs.isEmpty() && ab.isEmpty()) null else d.copy(cargos = cs, abonos = ab)
+        }
+        guardar(ctx, l)
+        archivarCobro(ctx, c.clave, false)
+    }
+
     private fun archivadosPrefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun cobroArchivado(ctx: Context, clave: String) =
