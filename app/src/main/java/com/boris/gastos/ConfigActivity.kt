@@ -75,6 +75,13 @@ class ConfigActivity : Activity() {
                 .setNegativeButton("Cancelar", null).show()
         }
 
+        val on = Semanal.activo(this)
+        opcion(g0, "🗓️", "Avisos de los domingos", if (on) "Activados: resumen de tu semana y cobros pendientes" else "Desactivados", null) {
+            Semanal.activar(this, !on)
+            android.widget.Toast.makeText(this, if (!on) "Avisos semanales activados" else "Avisos semanales desactivados", android.widget.Toast.LENGTH_SHORT).show()
+            recreate()
+        }
+
         seccion(root, "HERRAMIENTAS")
         val g2 = grupo(root)
         opcion(g2, "🎤", "Asistente de voz", "Registra diciendo \"gasté 10 en efectivo en almuerzo\"", VozActivity::class.java)

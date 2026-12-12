@@ -34,7 +34,8 @@ data class Deudor(
     val nombre: String,
     val archivado: Boolean,
     val cargos: List<Cargo>,
-    val abonos: List<Abono>
+    val abonos: List<Abono>,
+    val telefono: String = ""
 ) {
     val total: Double get() = cargos.sumOf { it.monto }
     val abonado: Double get() = abonos.sumOf { it.monto }
@@ -61,7 +62,7 @@ object Deudas {
                 val a = ab.getJSONObject(it)
                 Abono(a.getLong("id"), a.getDouble("monto"), a.getLong("fecha"), a.optLong("movId", 0), a.optLong("cargoId", 0))
             }
-            out.add(Deudor(o.getLong("id"), o.getString("nombre"), o.optBoolean("archivado", false), cargos, abonos))
+            out.add(Deudor(o.getLong("id"), o.getString("nombre"), o.optBoolean("archivado", false), cargos, abonos, o.optString("telefono", "")))
         }
         return out
     }
@@ -70,7 +71,7 @@ object Deudas {
         val arr = JSONArray()
         for (d in l) {
             val o = JSONObject()
-            o.put("id", d.id); o.put("nombre", d.nombre); o.put("archivado", d.archivado)
+            o.put("id", d.id); o.put("nombre", d.nombre); o.put("archivado", d.archivado); o.put("telefono", d.telefono)
             val cs = JSONArray()
             for (c in d.cargos) {
                 val j = JSONObject()
@@ -244,6 +245,24 @@ object Deudas {
         val d = buscar(ctx, deudorId) ?: return
         reemplazar(ctx, d.copy(archivado = archivado))
     }
+
+    fun asignarTelefono(ctx: Context, deudorId: Long, tel: String) {
+        val d = buscar(ctx, deudorId) ?: return
+        reemplazar(ctx, d.copy(telefono = tel.trim()))
+    }
+
+    /** Número listo para WhatsApp: solo dígitos y con 503 si es un número local de 8 dígitos. */
+    fun numeroWhatsApp(tel: String): String? {
+        val dig = tel.filter { it.isDigit() }
+        return when {
+            dig.isEmpty() -> null
+            dig.length == 8 -> "503$dig"
+            else -> dig
+        }
+    }
+
+    /** Personas que todavía deben algo (sin archivar). */
+    fun pendientes(ctx: Context) = lista(ctx).filter { !it.archivado && it.pendiente > 0.005 }
 
     fun renombrar(ctx: Context, deudorId: Long, nombre: String) {
         val d = buscar(ctx, deudorId) ?: return

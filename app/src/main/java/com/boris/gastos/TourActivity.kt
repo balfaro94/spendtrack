@@ -422,7 +422,8 @@ class TourActivity : Activity() {
             "\"+ Cobro a varios\": cobrarle a varias personas algo que no es gasto tuyo (rifa, ventas, cooperacha).",
             "Pestaña \"De amigos\": cuando pagó otra persona, reparte la cuenta y manda el mensaje por ella. No toca tu dinero.",
             "Toca \"Abonar\" cuando te paguen: entra como ingreso a tu efectivo. Al completar, archívalo con el check y se va al final.",
-            "\"Editar\" cambia el nombre del cobro; toca a una persona para cambiar su monto. \"Borrar este cobro\" lo quita sin tocar tu dinero."
+            "\"Editar\" cambia el nombre del cobro; toca a una persona para cambiar su monto. \"Borrar este cobro\" lo quita sin tocar tu dinero.",
+            "🔔 Ponle a cada persona su número de WhatsApp (en \"Por persona\", mantén presionado su nombre). Cada domingo te aviso quién te debe: marcas a quiénes y se abren sus chats uno tras otro con el mensaje listo."
         )
     }
 
@@ -473,6 +474,7 @@ class TourActivity : Activity() {
             "En ⚙ Configuración → Tema eliges Oscuro, Claro, Automático (claro de día, oscuro de noche) o Rosa pastel.",
             "En ⚙ → Tu nombre cambias cómo te saluda la app y cómo sales en los mensajes de cuentas.",
             "En ⚙ → Respaldo guardas tus datos en el teléfono, a mano o automático, para no perderlos.",
+            "Cada domingo te llega el resumen de tu semana (cuánto gastaste y en qué) y el aviso de cobros pendientes. Lo apagas en ⚙ → Avisos de los domingos.",
             "Pagos automáticos (internet, luz, seguros…): te avisa el día que toca y con un toque se descuenta de su fuente."
         )
     }

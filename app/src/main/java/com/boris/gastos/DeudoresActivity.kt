@@ -157,6 +157,11 @@ class DeudoresActivity : Activity() {
         root.addView(botonDoble("+ Cobro a varios", "Varias personas te deben (rifa, ventas, algo que pagaste tú)", 0xFF1565C0.toInt()) { cobroVarios() })
         root.addView(botonDoble("+ Cuenta que pagó un amigo", "Pagó otra persona · solo arma el mensaje, no toca tu dinero", 0xFF6A1B9A.toInt()) { cuentaAmigo() })
         root.addView(texto("💡 Si tú pagaste una cuenta con tu tarjeta o efectivo, regístrala como gasto y marca \"Dividir cuenta\": aparece aquí sola.", 12f, Ui.SUB))
+        if (Deudas.pendientes(this).isNotEmpty()) {
+            root.addView(botonDoble("🔔 Mandar recordatorios", "Escoge a quién y se abren sus chats de WhatsApp uno tras otro", 0xFF25D366.toInt()) {
+                startActivity(Intent(this, RecordatorioActivity::class.java))
+            })
+        }
 
         if (todos.isEmpty() && vista != "amigos") {
             val v = tarjeta()
@@ -1087,7 +1092,9 @@ class DeudoresActivity : Activity() {
     private fun opcionesPersona(d: Deudor) {
         AlertDialog.Builder(this, TEMA)
             .setTitle(d.nombre)
-            .setItems(arrayOf("Cambiar nombre", "Borrar persona y su historial")) { _, i ->
+            .setItems(arrayOf("Cambiar nombre", "Borrar persona y su historial",
+                if (d.telefono.isBlank()) "Asignar número de WhatsApp" else "Cambiar número (${d.telefono})")) { _, i ->
+                if (i == 2) { elegirNumero(d.id); return@setItems }
                 if (i == 0) {
                     val b = AlertDialog.Builder(this, TEMA)
                     val e = EditText(b.context)
@@ -1109,9 +1116,44 @@ class DeudoresActivity : Activity() {
     }
 
     private fun compartir(d: Deudor) {
+        val num = Deudas.numeroWhatsApp(d.telefono)
+        if (num != null) {
+            // tiene número: abre directo su chat de WhatsApp
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/$num?text=" +
+                    java.net.URLEncoder.encode(Deudas.mensaje(d), "UTF-8"))))
+                return
+            } catch (_: Exception) {}
+        }
         val i = Intent(Intent.ACTION_SEND)
         i.type = "text/plain"
         i.putExtra(Intent.EXTRA_TEXT, Deudas.mensaje(d))
         startActivity(Intent.createChooser(i, "Enviar detalle a ${d.nombre}"))
+    }
+
+    // ---------- número de WhatsApp de cada persona ----------
+    private var numeroPara: Long = 0
+    private val REQ_CONTACTO = 52
+
+    private fun elegirNumero(deudorId: Long) {
+        AlertDialog.Builder(this, TEMA)
+            .setTitle("Número de WhatsApp")
+            .setItems(arrayOf("Escoger de mis contactos", "Escribirlo")) { _, i ->
+                if (i == 0) {
+                    numeroPara = deudorId
+                    try {
+                        startActivityForResult(Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQ_CONTACTO)
+                    } catch (e: Exception) { Telefonos.pedirAMano(this, deudorId) { render() } }
+                } else Telefonos.pedirAMano(this, deudorId) { render() }
+            }.show()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_CONTACTO) return
+        val uri = data?.data
+        if (resultCode == RESULT_OK && uri != null) Telefonos.leerDeContacto(this, uri)?.let { Deudas.asignarTelefono(this, numeroPara, it) }
+        render()
     }
 }

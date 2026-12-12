@@ -166,8 +166,12 @@ class PagosReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 PagosAuto.programar(context)
                 PagosAuto.notificarPendientes(context)
+                Semanal.revisar(context)
             }
-            else -> PagosAuto.notificarPendientes(context)
+            else -> {
+                PagosAuto.notificarPendientes(context)
+                Semanal.revisar(context)
+            }
         }
     }
 }

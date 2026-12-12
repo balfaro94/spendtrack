@@ -77,6 +77,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".RecordatorioActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".PagosAutoActivity"
             android:exported="false" />
 
