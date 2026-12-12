@@ -130,7 +130,7 @@ class VozActivity : Activity() {
         val gm = GradientDrawable(); gm.shape = GradientDrawable.OVAL; gm.setColor(Ui.ACENTO)
         mic.background = gm
         mic.contentDescription = "Hablar"
-        mic.setOnClickListener { escucharDespues = true; escuchar() }
+        mic.setOnClickListener { tts?.stop(); escucharDespues = true; escuchar() }
         botones.addView(mic, LinearLayout.LayoutParams(dp(44), dp(44)))
         val enviar = texto("↑", 20f, 0xFF101418.toInt(), true)
         enviar.gravity = Gravity.CENTER
@@ -141,8 +141,16 @@ class VozActivity : Activity() {
         val lpE = LinearLayout.LayoutParams(dp(44), dp(44)); lpE.marginStart = dp(10)
         botones.addView(enviar, lpE)
         caja.addView(botones, LinearLayout.LayoutParams(MATCH, WRAP))
+        // Tocar el chat mientras habla la interrumpe y se pone a escuchar
+        chat.setOnClickListener {
+            if (tts?.isSpeaking == true) { tts?.stop(); escucharDespues = true; escuchar() }
+        }
         val lpC = LinearLayout.LayoutParams(MATCH, WRAP); lpC.topMargin = dp(8)
         raiz.addView(caja, lpC)
+        val pista = texto("Toca 🎙 para hablar o para interrumpirme", 11f, Ui.SUB)
+        pista.gravity = Gravity.CENTER
+        pista.setPadding(0, dp(6), 0, 0)
+        raiz.addView(pista, LinearLayout.LayoutParams(MATCH, WRAP))
         val alto = (resources.displayMetrics.heightPixels * 0.62).toInt()
         val lpR = android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, alto)
         lpR.gravity = Gravity.BOTTOM
@@ -166,7 +174,7 @@ class VozActivity : Activity() {
                     }
                 })
             }
-            decir("¡Hola! Dime qué registro. Por ejemplo: gasté 50 dólares en efectivo para comprar zapatos.", preguntar = true)
+            decir("¡Hola! Dime qué registro. Por ejemplo: gasté 50 dólares en efectivo para comprar zapatos. Si estoy hablando, toca el micrófono para interrumpirme.", preguntar = true)
         }
     }
 
@@ -602,8 +610,11 @@ class VozActivity : Activity() {
     /** Pregunta con menú numerado: lo dice en voz alta y muestra botones para tocar. */
     private fun preguntaMenu(campo: String, s: String, opciones: List<String>) {
         esperando = campo
-        val hablado = s + " " + opciones.mapIndexed { i, o -> "${i + 1}, $o" }.joinToString(". ") + "."
-        burbuja(s, false)
+        val hablado = if (opciones.size > 4)
+            "$s Toca una opción en la pantalla, o dime el nombre o el número."
+        else
+            s + " " + opciones.mapIndexed { i, o -> "${i + 1}, $o" }.joinToString(". ") + ". O toca una opción."
+        burbuja("$s\n👇 Toca una opción o dímelo", false)
         val lista = LinearLayout(this)
         lista.orientation = LinearLayout.VERTICAL
         opciones.forEachIndexed { i, o ->
