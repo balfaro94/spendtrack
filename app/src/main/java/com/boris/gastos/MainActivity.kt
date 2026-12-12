@@ -69,6 +69,7 @@ class MainActivity : Activity() {
     private fun alVolver() {
         if (Ui.elegir(this) !== Ui.paleta) { recreate(); return }   // cambió el tema (o la hora en modo automático)
         render()
+        if (!guiaActiva && ofrecerRestaurar()) return
         if (!guiaActiva && pedirNombreSiFalta()) return
         val pide = getSharedPreferences("gastos", MODE_PRIVATE).getBoolean("verGuia", false)
         if (!guiaActiva && (!TourActivity.yaVisto(this) || pide)) {
@@ -141,6 +142,48 @@ class MainActivity : Activity() {
      * Pregunta el nombre una vez si no lo tiene, sea instalación nueva o alguien que ya usaba la app.
      * Devuelve true si mostró la pregunta (la guía espera a que conteste).
      */
+    private val REQ_RESTAURAR = 41
+
+    /** La primera vez que se abre sin datos: ofrece restaurar un respaldo antes de todo lo demás. */
+    private fun ofrecerRestaurar(): Boolean {
+        val prefs = getSharedPreferences("gastos", MODE_PRIVATE)
+        if (prefs.getBoolean("restaurarPreguntado", false)) return false
+        if (Store.all(this).isNotEmpty()) { prefs.edit().putBoolean("restaurarPreguntado", true).apply(); return false }
+        val d = AlertDialog.Builder(this, Ui.temaDialogo)
+            .setTitle("¿Tienes un respaldo? 💾")
+            .setMessage("Si ya usabas Mis Gastos en otro teléfono o la reinstalaste, puedes recuperar todos tus datos ahora.")
+            .setPositiveButton("Restaurar respaldo") { _, _ ->
+                prefs.edit().putBoolean("restaurarPreguntado", true).apply()
+                val i = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                i.addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                i.type = "*/*"
+                try { startActivityForResult(i, REQ_RESTAURAR) } catch (e: Exception) { alVolver() }
+            }
+            .setNegativeButton("No, empezar de cero") { _, _ ->
+                prefs.edit().putBoolean("restaurarPreguntado", true).apply()
+                alVolver()
+            }
+            .setCancelable(false)
+            .create()
+        d.show()
+        return true
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_RESTAURAR) return
+        val uri = data?.data
+        val txt = if (resultCode == RESULT_OK && uri != null) Respaldo.leer(this, uri) else null
+        if (txt != null) {
+            val err = Respaldo.restaurar(this, txt)
+            getSharedPreferences("gastos", MODE_PRIVATE).edit().putBoolean("restaurarPreguntado", true).apply()
+            android.widget.Toast.makeText(this, err ?: "¡Listo! Recuperé tus datos ✓", android.widget.Toast.LENGTH_LONG).show()
+            if (err == null) { recreate(); return }
+        }
+        // onResume se encarga de seguir (nombre y guía)
+    }
+
     private fun pedirNombreSiFalta(): Boolean {
         val prefs = getSharedPreferences("gastos", MODE_PRIVATE)
         if ((prefs.getString("miNombre", "") ?: "").isNotBlank() || prefs.getBoolean("nombrePreguntado", false)) return false
