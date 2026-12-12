@@ -8,7 +8,7 @@ import java.util.Date
 import java.util.Locale
 
 /** Algo que una persona me debe. [movId] = préstamo ligado (cuenta dividida), 0 si fue manual. */
-data class Cargo(val id: Long, val concepto: String, val monto: Double, val fecha: Long, val movId: Long)
+data class Cargo(val id: Long, val concepto: String, val monto: Double, val fecha: Long, val movId: Long, val grupo: Long = 0)
 
 /** Abono que la persona me hizo. [movId] = ingreso que se creó en mi cuenta. */
 data class Abono(val id: Long, val monto: Double, val fecha: Long, val movId: Long)
@@ -39,7 +39,7 @@ object Deudas {
             val ab = o.optJSONArray("abonos") ?: JSONArray()
             val cargos = (0 until cs.length()).map {
                 val c = cs.getJSONObject(it)
-                Cargo(c.getLong("id"), c.optString("concepto", ""), c.getDouble("monto"), c.getLong("fecha"), c.optLong("movId", 0))
+                Cargo(c.getLong("id"), c.optString("concepto", ""), c.getDouble("monto"), c.getLong("fecha"), c.optLong("movId", 0), c.optLong("grupo", 0))
             }
             val abonos = (0 until ab.length()).map {
                 val a = ab.getJSONObject(it)
@@ -58,7 +58,7 @@ object Deudas {
             val cs = JSONArray()
             for (c in d.cargos) {
                 val j = JSONObject()
-                j.put("id", c.id); j.put("concepto", c.concepto); j.put("monto", c.monto); j.put("fecha", c.fecha); j.put("movId", c.movId)
+                j.put("id", c.id); j.put("concepto", c.concepto); j.put("monto", c.monto); j.put("fecha", c.fecha); j.put("movId", c.movId); j.put("grupo", c.grupo)
                 cs.put(j)
             }
             val ab = JSONArray()
@@ -90,10 +90,10 @@ object Deudas {
     private fun nuevoId(): Long { contador++; return System.currentTimeMillis() * 100 + (contador % 100) }
 
     /** Agrega un cargo a la persona (la crea si no existe; si estaba archivada, la reactiva). */
-    fun agregarCargo(ctx: Context, nombre: String, concepto: String, monto: Double, fecha: Long, movId: Long) {
+    fun agregarCargo(ctx: Context, nombre: String, concepto: String, monto: Double, fecha: Long, movId: Long, grupo: Long = 0) {
         val l = lista(ctx).toMutableList()
         val i = l.indexOfFirst { it.nombre.trim().equals(nombre.trim(), ignoreCase = true) }
-        val cargo = Cargo(nuevoId(), concepto, monto, fecha, movId)
+        val cargo = Cargo(nuevoId(), concepto, monto, fecha, movId, grupo)
         if (i >= 0) l[i] = l[i].copy(archivado = false, cargos = l[i].cargos + cargo)
         else l.add(Deudor(nuevoId(), nombre.trim(), false, listOf(cargo), emptyList()))
         guardar(ctx, l)
@@ -164,6 +164,31 @@ object Deudas {
 
     fun personasDeMovimiento(ctx: Context, movId: Long): List<Pair<String, Double>> =
         lista(ctx).flatMap { d -> d.cargos.filter { it.movId == movId }.map { Pair(d.nombre, it.monto) } }
+
+    /** Todas las personas de un cobro a varios, con lo que le toca a cada una. */
+    fun personasDeGrupo(ctx: Context, grupo: Long): List<Pair<String, Cargo>> =
+        lista(ctx).flatMap { d -> d.cargos.filter { it.grupo == grupo }.map { Pair(d.nombre, it) } }
+
+    /** Mensaje de un cobro a varios para mandar a todos a la vez. */
+    fun mensajeGrupo(ctx: Context, grupo: Long): String? {
+        val ps = personasDeGrupo(ctx, grupo)
+        if (ps.isEmpty()) return null
+        val df = SimpleDateFormat("dd/MM/yyyy", Locale.US)
+        val c0 = ps[0].second
+        val total = ps.sumOf { it.second.monto }
+        val iguales = ps.size > 1 && ps.all { kotlin.math.abs(it.second.monto - c0.monto) < 0.015 }
+        val sb = StringBuilder()
+        sb.append("🧾 *Cobro: ${c0.concepto.ifBlank { "Sin descripción" }}*\n")
+        sb.append("📅 ${df.format(Date(c0.fecha))}\n")
+        sb.append("👥 *${ps.size} personas* · Total *${Fmt.money(total)}*\n\n")
+        sb.append("*Lo que le toca a cada quien:*\n")
+        for ((n, c) in ps) sb.append("• $n: *${Fmt.money(c.monto)}*\n")
+        sb.append("\n")
+        if (iguales) sb.append("_Mismo monto para todos: ${Fmt.money(c0.monto)}._\n")
+        sb.append("✅ Suma de todas las partes: ${Fmt.money(total)}.\n")
+        sb.append("\n¡Gracias! 🙌")
+        return sb.toString()
+    }
 
     /** Mensaje para WhatsApp (los *asteriscos* salen en negritas). */
     fun mensaje(d: Deudor): String {

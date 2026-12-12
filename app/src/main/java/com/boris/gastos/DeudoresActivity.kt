@@ -147,11 +147,16 @@ class DeudoresActivity : Activity() {
         res.addView(texto(if (activos.size == 1) "1 persona" else "${activos.size} personas", 12f, Ui.SUB))
         root.addView(res)
 
-        val nueva = boton("+ Nueva deuda", Ui.ACENTO)
+        val nueva = boton("+ Deuda de una persona", Ui.ACENTO)
         nueva.textSize = 15f
         nueva.setOnClickListener { nuevaDeuda(null) }
         val lpN = LinearLayout.LayoutParams(MATCH, dp(48)); lpN.topMargin = dp(10)
         root.addView(nueva, lpN)
+        val varios = boton("+ Cobro a varios", 0xFF1565C0.toInt())
+        varios.textSize = 15f
+        varios.setOnClickListener { cobroVarios() }
+        val lpV = LinearLayout.LayoutParams(MATCH, dp(48)); lpV.topMargin = dp(8)
+        root.addView(varios, lpV)
         root.addView(texto("Las cuentas que divides al registrar un gasto aparecen aquí solas.", 12f, Ui.SUB))
 
         if (todos.isEmpty()) {
@@ -315,6 +320,153 @@ class DeudoresActivity : Activity() {
         dlg.show()
     }
 
+    private fun compartirGrupo(grupo: Long) {
+        val txt = Deudas.mensajeGrupo(this, grupo) ?: return
+        val i = Intent(Intent.ACTION_SEND)
+        i.type = "text/plain"
+        i.putExtra(Intent.EXTRA_TEXT, txt)
+        startActivity(Intent.createChooser(i, "Compartir el cobro"))
+    }
+
+    /** Un mismo cobro para varias personas (rifa, cooperacha, ventas…). No es un gasto tuyo. */
+    private fun cobroVarios() {
+        val b = AlertDialog.Builder(this, TEMA)
+        val ctx = b.context
+        val c = contenedor(ctx)
+        val concepto = EditText(ctx)
+        concepto.hint = "Concepto (ej. Rifa navideña, cooperacha)"
+        concepto.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        c.addView(concepto)
+        val cal = Calendar.getInstance()
+        c.addView(botonFecha(ctx, cal))
+
+        val grupoModo = android.widget.RadioGroup(ctx)
+        val rMismo = android.widget.RadioButton(ctx); rMismo.text = "Mismo monto a cada uno"; rMismo.id = android.view.View.generateViewId()
+        val rTotal = android.widget.RadioButton(ctx); rTotal.text = "Repartir un total en partes iguales"; rTotal.id = android.view.View.generateViewId()
+        val rCada = android.widget.RadioButton(ctx); rCada.text = "Un monto distinto por persona"; rCada.id = android.view.View.generateViewId()
+        grupoModo.addView(rMismo); grupoModo.addView(rTotal); grupoModo.addView(rCada)
+        grupoModo.check(rMismo.id)
+        c.addView(grupoModo)
+
+        val monto = campoMonto(ctx, "Monto por persona ($)", null)
+        c.addView(monto)
+        val estado = TextView(ctx)
+        estado.textSize = 13f
+        estado.setPadding(0, dp(6), 0, dp(6))
+        c.addView(estado)
+
+        val filas = LinearLayout(ctx)
+        filas.orientation = LinearLayout.VERTICAL
+        c.addView(filas)
+        val nombres = mutableListOf<AutoCompleteTextView>()
+        val montos = mutableListOf<EditText>()
+
+        fun recalcular() {
+            val n = nombres.size
+            val m = leer(monto) ?: 0.0
+            estado.setTextColor(Ui.SUB)
+            estado.text = when (grupoModo.checkedRadioButtonId) {
+                rMismo.id -> "$n personas × ${Fmt.money(m)} = ${Fmt.money(m * n)}"
+                rTotal.id -> if (n > 0) "${Fmt.money(m)} ÷ $n = ${Fmt.money(m / n)} cada uno" else ""
+                else -> "Total: ${Fmt.money(montos.sumOf { leer(it) ?: 0.0 })}"
+            }
+        }
+        val vigilante = object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) { recalcular() }
+        }
+        monto.addTextChangedListener(vigilante)
+
+        fun agregarFila() {
+            val f = LinearLayout(ctx)
+            f.orientation = LinearLayout.HORIZONTAL
+            f.gravity = Gravity.CENTER_VERTICAL
+            val nom = AutoCompleteTextView(ctx)
+            nom.hint = "Nombre"
+            nom.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            nom.threshold = 1
+            nom.setAdapter(ArrayAdapter(ctx, android.R.layout.simple_dropdown_item_1line, Deudas.nombres(this)))
+            val mon = campoMonto(ctx, "$", null)
+            mon.addTextChangedListener(vigilante)
+            mon.visibility = if (grupoModo.checkedRadioButtonId == rCada.id) android.view.View.VISIBLE else android.view.View.GONE
+            val quitar = TextView(ctx)
+            quitar.text = "✕"; quitar.textSize = 18f
+            quitar.setPadding(dp(10), 0, dp(4), 0)
+            f.addView(nom, LinearLayout.LayoutParams(0, WRAP, 1.4f))
+            f.addView(mon, LinearLayout.LayoutParams(0, WRAP, 1f))
+            f.addView(quitar)
+            quitar.setOnClickListener {
+                filas.removeView(f); nombres.remove(nom); montos.remove(mon); recalcular()
+            }
+            filas.addView(f); nombres.add(nom); montos.add(mon)
+            recalcular()
+        }
+        agregarFila(); agregarFila()
+        val mas = Button(ctx)
+        mas.text = "+ Agregar persona"
+        mas.isAllCaps = false
+        mas.setOnClickListener { agregarFila() }
+        c.addView(mas)
+
+        grupoModo.setOnCheckedChangeListener { _, id ->
+            val cada = id == rCada.id
+            monto.visibility = if (cada) android.view.View.GONE else android.view.View.VISIBLE
+            monto.hint = if (id == rTotal.id) "Total a repartir ($)" else "Monto por persona ($)"
+            for (m in montos) m.visibility = if (cada) android.view.View.VISIBLE else android.view.View.GONE
+            recalcular()
+        }
+
+        val nota = TextView(ctx)
+        nota.text = "No se registra como gasto tuyo: solo anota lo que te debe cada persona."
+        nota.textSize = 12f
+        c.addView(nota)
+
+        val scroll = ScrollView(ctx); scroll.addView(c)
+        val dlg = b.setTitle("Cobro a varios").setView(scroll)
+            .setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).create()
+        dlg.setOnShowListener {
+            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val ns = nombres.map { it.text.toString().trim() }
+                val malNombre = nombres.firstOrNull { it.text.toString().isBlank() }
+                val m = leer(monto)
+                val cada = grupoModo.checkedRadioButtonId == rCada.id
+                val malMonto = if (cada) montos.firstOrNull { (leer(it) ?: 0.0) <= 0.0 } else null
+                when {
+                    concepto.text.isBlank() -> concepto.error = "Escribe el concepto"
+                    nombres.isEmpty() -> { estado.text = "Agrega al menos una persona"; estado.setTextColor(Ui.ROJO) }
+                    malNombre != null -> malNombre.error = "Escribe el nombre"
+                    !cada && (m == null || m <= 0.0) -> monto.error = "Monto inválido"
+                    malMonto != null -> malMonto.error = "Monto inválido"
+                    else -> {
+                        val grupo = System.currentTimeMillis()
+                        val montosFinales: List<Double> = when (grupoModo.checkedRadioButtonId) {
+                            rMismo.id -> ns.map { m ?: 0.0 }
+                            rTotal.id -> {
+                                // reparte en centavos exactos; el resto va al último
+                                val cent = Math.round((m ?: 0.0) * 100)
+                                val cuota = cent / ns.size
+                                ns.indices.map { i -> (cuota + if (i == ns.size - 1) cent - cuota * ns.size else 0L) / 100.0 }
+                            }
+                            else -> montos.map { leer(it) ?: 0.0 }
+                        }
+                        ns.forEachIndexed { i, n ->
+                            Deudas.agregarCargo(this, n, concepto.text.toString().trim(), montosFinales[i], cal.timeInMillis, 0, grupo)
+                        }
+                        dlg.dismiss()
+                        render()
+                        AlertDialog.Builder(this, TEMA)
+                            .setTitle("Cobro guardado ✓")
+                            .setMessage("¿Mandar el detalle a todos por WhatsApp? Puedes escoger varios contactos o el grupo.")
+                            .setPositiveButton("Compartir") { _, _ -> compartirGrupo(grupo) }
+                            .setNegativeButton("Ahora no", null).show()
+                    }
+                }
+            }
+        }
+        dlg.show()
+    }
+
     private fun editarCargo(d: Deudor, c: Cargo) {
         val b = AlertDialog.Builder(this, TEMA)
         val ctx = b.context
@@ -335,6 +487,13 @@ class DeudoresActivity : Activity() {
             comp.text = "Compartir la cuenta completa"
             comp.isAllCaps = false
             comp.setOnClickListener { Division.compartir(this, c.movId) }
+            cont.addView(comp)
+        }
+        if (c.grupo != 0L) {
+            val comp = Button(ctx)
+            comp.text = "Compartir el cobro completo"
+            comp.isAllCaps = false
+            comp.setOnClickListener { compartirGrupo(c.grupo) }
             cont.addView(comp)
         }
         val dlg = b.setTitle("Cargo de ${d.nombre}").setView(cont)
