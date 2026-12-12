@@ -448,7 +448,7 @@ class TourActivity : Activity() {
     }
 
     private fun paginaWidget() {
-        titulo("📱", "Usa el widget")
+        titulo("📱", "Usa los widgets")
         val w = LinearLayout(this)
         w.orientation = LinearLayout.VERTICAL
         w.background = fondo(0xE6101418.toInt(), 20)
@@ -494,14 +494,13 @@ class TourActivity : Activity() {
         cont.addView(w, LinearLayout.LayoutParams(dp(170), WRAP))
         agregarDemo(cont)
         pasos(
-            "Mantén presionado un espacio vacío de tu pantalla de inicio y entra a \"Widgets\".",
-            "Busca \"Mis Gastos\" y arrástralo a donde quieras (2×2).",
-            "Muestra una fuente a la vez: tu efectivo, tu tarjeta 1, tu tarjeta 2… Cambia con las flechas ‹ ›.",
-            "+ verde agrega un ingreso y − rojo agrega un gasto, sin abrir la app. Ya viene seleccionada la fuente que estás viendo.",
-            "Toca el gráfico para abrir la app completa.",
-            "También hay un widget 4×1 \"Mis Gastos · Metas\" con el % que llevas de la meta de hasta 4 categorías.",
+            "Mantén presionado un espacio vacío de tu pantalla de inicio y entra a \"Widgets\" → \"Mis Gastos\". Hay 3:",
+            "💳 \"Mis Gastos\" (2×2): una fuente a la vez (efectivo, tarjeta 1, tarjeta 2…) con su disponible al centro. Cambia con las flechas ‹ ›. Abajo: + ingreso, 🎙 voz y − gasto, sin abrir la app (ya viene seleccionada la fuente que estás viendo).",
+            "🎯 \"Mis Gastos · Metas\" (4×1): hasta 4 categorías con lo que te queda de su meta dentro del aro. El color avisa: normal vas bien, naranja ya vas en 80%, rojo te pasaste. Escoge cuáles salen en ⚙ → Categorías y metas.",
+            "🎙 \"Mis Gastos · Asistente\" (1×1): solo el micrófono. Lo tocas y el asistente se abre flotando para registrar por voz.",
+            "Toca cualquier gráfico de un widget para abrir la app completa.",
             "Pagos automáticos (en ⚙): Netflix, internet, cuotas… El día que toca te llega una notificación; toca \"Ya se pagó\" y se descuenta solo de su fuente."
         )
-        parrafo("Puedes volver a ver este tour cuando quieras en ⚙ Configuración → Ver el tutorial.")
+        parrafo("Puedes volver a ver esta guía cuando quieras en ⚙ Configuración.")
     }
 }
