@@ -28,8 +28,7 @@ class ActivacionActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Licencia.activada(this)) { abrirApp(); return }
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
 
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(Ui.BG)
@@ -122,7 +121,7 @@ class ActivacionActivity : Activity() {
     }
 
     private fun pedirClaveAdmin() {
-        val b = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        val b = AlertDialog.Builder(this, Ui.temaDialogo)
         val e = EditText(b.context)
         e.hint = "Clave maestra"
         e.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -152,7 +151,7 @@ class ActivacionActivity : Activity() {
 
     private fun boton(s: String, color: Int): Button {
         val b = Button(this)
-        b.text = s; b.isAllCaps = false; b.textSize = 15f; b.setTextColor(Ui.TXT)
+        b.text = s; b.isAllCaps = false; b.textSize = 15f; b.setTextColor(Ui.textoSobre(color))
         b.background = fondo(color, 12)
         return b
     }
@@ -163,8 +162,7 @@ class AdminActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!Licencia.esAdmin(this)) { finish(); return }
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val root = LinearLayout(this)

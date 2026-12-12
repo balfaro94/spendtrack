@@ -29,8 +29,8 @@ class SelectorAdapter(ctx: Context, items: List<String>) :
 object Selector {
     fun caja(ctx: Context): GradientDrawable {
         val g = GradientDrawable()
-        g.setColor(0xFF222A31.toInt())
-        g.setStroke(Ui.dp(ctx, 1), 0xFF56626D.toInt())
+        g.setColor(Ui.CAMPO)
+        g.setStroke(Ui.dp(ctx, 1), Ui.BORDE)
         g.cornerRadius = Ui.dp(ctx, 10).toFloat()
         return g
     }

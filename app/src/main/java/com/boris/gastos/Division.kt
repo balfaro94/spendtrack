@@ -22,7 +22,7 @@ import kotlin.math.roundToLong
 
 /** Dividir una cuenta: mi parte queda como gasto y lo de los demás pasa a "Por cobrar". */
 object Division {
-    private const val TEMA = android.R.style.Theme_DeviceDefault_Dialog_Alert
+    private val TEMA: Int get() = Ui.temaDialogo
 
     private class Fila(val nombre: AutoCompleteTextView, val monto: EditText?, val vista: View)
 

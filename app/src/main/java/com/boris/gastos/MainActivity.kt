@@ -41,8 +41,7 @@ class MainActivity : Activity() {
             finish(); return
         }
         Categorias.lista(this) // primera vez: prepara categorías y migra datos viejos
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
         scroll = ScrollView(this)
         scroll.setBackgroundColor(Ui.BG)
         scroll.isFillViewport = true
@@ -64,7 +63,13 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        alVolver()
+    }
+
+    private fun alVolver() {
+        if (Ui.elegir(this) !== Ui.paleta) { recreate(); return }   // cambió el tema (o la hora en modo automático)
         render()
+        if (!guiaActiva && pedirNombreSiFalta()) return
         val pide = getSharedPreferences("gastos", MODE_PRIVATE).getBoolean("verGuia", false)
         if (!guiaActiva && (!TourActivity.yaVisto(this) || pide)) {
             getSharedPreferences("gastos", MODE_PRIVATE).edit().putBoolean("verGuia", false).apply()
@@ -102,7 +107,7 @@ class MainActivity : Activity() {
     private fun boton(s: String, color: Int): Button {
         val b = Button(this)
         b.text = s
-        b.setTextColor(Ui.TXT)
+        b.setTextColor(Ui.textoSobre(color))
         b.isAllCaps = false
         b.textSize = 15f
         val bg = GradientDrawable()
@@ -117,7 +122,7 @@ class MainActivity : Activity() {
     private fun menu() {
         val ops = arrayOf("Por cobrar", "Pagos automáticos", "Fuentes y tarjetas", "Categorías y metas", "Respaldo", "Ver tour de la app")
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "" }
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        AlertDialog.Builder(this, Ui.temaDialogo)
             .setTitle("Mis Gastos v$version")
             .setItems(ops) { _, i ->
                 val c = when (i) {
@@ -130,6 +135,32 @@ class MainActivity : Activity() {
                 }
                 startActivity(android.content.Intent(this, c))
             }.show()
+    }
+
+    /**
+     * Pregunta el nombre una vez si no lo tiene, sea instalación nueva o alguien que ya usaba la app.
+     * Devuelve true si mostró la pregunta (la guía espera a que conteste).
+     */
+    private fun pedirNombreSiFalta(): Boolean {
+        val prefs = getSharedPreferences("gastos", MODE_PRIVATE)
+        if ((prefs.getString("miNombre", "") ?: "").isNotBlank() || prefs.getBoolean("nombrePreguntado", false)) return false
+        val b = AlertDialog.Builder(this, Ui.temaDialogo)
+        val e = android.widget.EditText(b.context)
+        e.hint = "Tu nombre"
+        e.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        val c = LinearLayout(b.context); c.setPadding(dp(20), dp(8), dp(20), 0); c.addView(e, LinearLayout.LayoutParams(MATCH, WRAP))
+        val d = b.setTitle("¡Hola! ¿Cómo te llamas? 👋")
+            .setMessage("Lo uso para saludarte y para los mensajes cuando divides una cuenta. Puedes cambiarlo en ⚙ Configuración.")
+            .setView(c)
+            .setPositiveButton("Guardar") { _, _ ->
+                prefs.edit().putString("miNombre", e.text.toString().trim()).putBoolean("nombrePreguntado", true).apply()
+            }
+            .setNegativeButton("Ahora no") { _, _ -> prefs.edit().putBoolean("nombrePreguntado", true).apply() }
+            .setCancelable(false)
+            .create()
+        d.setOnDismissListener { alVolver() }   // vuelve a pintar con el saludo y sigue con la guía si toca
+        d.show()
+        return true
     }
 
     private fun mostrarGuia() {
@@ -171,7 +202,7 @@ class MainActivity : Activity() {
         val personas = Deudas.personasDeMovimiento(this, m.id)
         val detalle = if (personas.isEmpty()) "Ya no hay personas ligadas."
         else personas.joinToString("\n") { "• ${it.first}: ${Fmt.money(it.second)}" }
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        AlertDialog.Builder(this, Ui.temaDialogo)
             .setTitle("Pagaste ${Fmt.money(m.monto)} por otros")
             .setMessage("${m.nota}\nCon: ${Fuentes.nombre(this, m.fuente)}\n\n$detalle\n\nPara cambiar montos o registrar abonos, ve a \"Por cobrar\".")
             .setPositiveButton("Compartir cuenta") { _, _ -> Division.compartir(this, m.id) }
@@ -179,7 +210,7 @@ class MainActivity : Activity() {
                 startActivity(android.content.Intent(this, DeudoresActivity::class.java))
             }
             .setNeutralButton("Borrar") { _, _ ->
-                android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                android.app.AlertDialog.Builder(this, Ui.temaDialogo)
                     .setTitle("¿Borrar esta cuenta dividida?")
                     .setMessage("Se quitan también los cobros de cada persona.")
                     .setPositiveButton("Borrar") { _, _ ->
@@ -264,7 +295,8 @@ class MainActivity : Activity() {
         val cab = LinearLayout(this)
         cab.orientation = LinearLayout.HORIZONTAL
         cab.gravity = Gravity.CENTER_VERTICAL
-        cab.addView(texto("Mis Gastos", 24f, Ui.TXT, true), peso())
+        val nombre = getSharedPreferences("gastos", MODE_PRIVATE).getString("miNombre", "") ?: ""
+        cab.addView(texto(if (nombre.isBlank()) "Mis Gastos" else "Hola, ${nombre.split(" ")[0]} 👋", 24f, Ui.TXT, true), peso())
         val bConf = boton("⚙", Ui.CARD)
         gConf = bConf
         bConf.textSize = 22f
@@ -594,7 +626,7 @@ class MainActivity : Activity() {
                 else Dialogos.agregar(this, m.tipo, mes, m) { if (it) render() }
             }
             f.setOnLongClickListener {
-                AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                AlertDialog.Builder(this, Ui.temaDialogo)
                     .setTitle("¿Borrar movimiento?")
                     .setMessage(tituloMov + " · " + Fmt.money(m.monto))
                     .setPositiveButton("Borrar") { _, _ ->

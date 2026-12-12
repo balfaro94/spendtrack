@@ -70,7 +70,9 @@ class GastosWidget : AppWidgetProvider() {
             )
         }
 
-        fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
+        fun update(ctx: Context, mgr: AppWidgetManager, id: Int) = Ui.enOscuro { dibujar(ctx, mgr, id) }
+
+        private fun dibujar(ctx: Context, mgr: AppWidgetManager, id: Int) {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_gastos)
             val fuentes = Fuentes.lista(ctx)
             val todos = Store.all(ctx)

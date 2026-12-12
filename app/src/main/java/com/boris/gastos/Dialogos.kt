@@ -55,7 +55,7 @@ object Dialogos {
         act: Activity, tipo: String, mesSel: Int, existente: Movimiento? = null,
         tarjetaPago: String? = null, fuentePre: String? = null, alTerminar: (Boolean) -> Unit
     ) {
-        val builder = AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        val builder = AlertDialog.Builder(act, Ui.temaDialogo)
         val ctx = builder.context
         val esGasto = tipo == "gasto"
         val esPago = tipo == "pago"

@@ -29,7 +29,7 @@ class DeudoresActivity : Activity() {
     private lateinit var root: LinearLayout
     private val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
     private val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
-    private val TEMA = android.R.style.Theme_DeviceDefault_Dialog_Alert
+    private val TEMA: Int get() = Ui.temaDialogo
     private val NARANJA = 0xFFFFA726.toInt()
     private val abiertos = mutableSetOf<Long>()
     private val cobrosAbiertos = mutableSetOf<String>()
@@ -38,8 +38,7 @@ class DeudoresActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(Ui.BG)
         scroll.isFillViewport = true
@@ -72,7 +71,7 @@ class DeudoresActivity : Activity() {
         b.text = s
         b.isAllCaps = false
         b.textSize = 13f
-        b.setTextColor(Ui.TXT)
+        b.setTextColor(Ui.textoSobre(color))
         val g = GradientDrawable()
         g.setColor(color)
         g.cornerRadius = dp(10).toFloat()

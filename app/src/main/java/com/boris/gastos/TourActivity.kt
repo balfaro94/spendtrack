@@ -45,8 +45,7 @@ class TourActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
 
         val raiz = LinearLayout(this)
         raiz.orientation = LinearLayout.VERTICAL
@@ -135,7 +134,7 @@ class TourActivity : Activity() {
         b.text = s
         b.isAllCaps = false
         b.textSize = 15f
-        b.setTextColor(Ui.TXT)
+        b.setTextColor(Ui.textoSobre(color))
         val g = GradientDrawable()
         g.setColor(color)
         g.cornerRadius = dp(12).toFloat()

@@ -29,7 +29,9 @@ class MetasWidget : AppWidgetProvider() {
             for (id in ids) update(ctx, mgr, id)
         }
 
-        fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
+        fun update(ctx: Context, mgr: AppWidgetManager, id: Int) = Ui.enOscuro { dibujar(ctx, mgr, id) }
+
+        private fun dibujar(ctx: Context, mgr: AppWidgetManager, id: Int) {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_metas)
             val cats = Categorias.paraWidget(ctx)
             val mes = Store.delMes(Store.all(ctx), Store.monthKey(System.currentTimeMillis()))

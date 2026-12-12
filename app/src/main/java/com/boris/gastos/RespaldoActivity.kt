@@ -22,15 +22,14 @@ class RespaldoActivity : Activity() {
     private lateinit var root: LinearLayout
     private val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
     private val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
-    private val TEMA = android.R.style.Theme_DeviceDefault_Dialog_Alert
+    private val TEMA: Int get() = Ui.temaDialogo
     private val REQ_CREAR = 21
     private val REQ_ABRIR = 22
     private val REQ_CARPETA = 23
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(Ui.BG)
         scroll.isFillViewport = true
@@ -58,7 +57,7 @@ class RespaldoActivity : Activity() {
         b.text = s
         b.isAllCaps = false
         b.textSize = 14f
-        b.setTextColor(Ui.TXT)
+        b.setTextColor(Ui.textoSobre(color))
         val g = GradientDrawable()
         g.setColor(color)
         g.cornerRadius = dp(12).toFloat()

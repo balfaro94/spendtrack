@@ -18,8 +18,7 @@ class ConfigActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(Ui.BG)
         scroll.isFillViewport = true
@@ -50,7 +49,7 @@ class ConfigActivity : Activity() {
         val g0 = grupo(root)
         val nombreActual = getSharedPreferences("gastos", MODE_PRIVATE).getString("miNombre", "") ?: ""
         opcion(g0, "🙂", "Tu nombre", if (nombreActual.isBlank()) "Sale en los mensajes de cuentas divididas" else nombreActual, null) {
-            val b = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            val b = android.app.AlertDialog.Builder(this, Ui.temaDialogo)
             val e = android.widget.EditText(b.context)
             e.setText(nombreActual)
             e.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
@@ -60,6 +59,20 @@ class ConfigActivity : Activity() {
                     getSharedPreferences("gastos", MODE_PRIVATE).edit().putString("miNombre", e.text.toString().trim()).apply()
                     recreate()
                 }.setNegativeButton("Cancelar", null).show()
+        }
+
+        val temas = listOf("oscuro" to "Oscuro", "claro" to "Claro", "auto" to "Automático (claro de día, oscuro de noche)", "rosa" to "Rosa pastel 🌸")
+        val actual = Ui.temaGuardado(this)
+        opcion(g0, "🎨", "Tema", temas.firstOrNull { it.first == actual }?.second ?: "Oscuro", null) {
+            android.app.AlertDialog.Builder(this, Ui.temaDialogo)
+                .setTitle("Elige el tema")
+                .setSingleChoiceItems(temas.map { it.second }.toTypedArray(), temas.indexOfFirst { it.first == actual }) { dlg, i ->
+                    getSharedPreferences("gastos", MODE_PRIVATE).edit().putString("tema", temas[i].first).apply()
+                    dlg.dismiss()
+                    GastosWidget.refresh(this)
+                    recreate()
+                }
+                .setNegativeButton("Cancelar", null).show()
         }
 
         seccion(root, "HERRAMIENTAS")

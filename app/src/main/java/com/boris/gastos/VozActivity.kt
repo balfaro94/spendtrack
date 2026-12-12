@@ -50,8 +50,9 @@ class VozActivity : Activity() {
             startActivity(android.content.Intent(this, ActivacionActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             finish(); return
         }
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
+        window.statusBarColor = 0x55000000
+        window.navigationBarColor = 0x00000000
 
         val fondo = android.widget.FrameLayout(this)
         fondo.setBackgroundColor(0x55000000)
@@ -59,7 +60,7 @@ class VozActivity : Activity() {
         val raiz = LinearLayout(this)
         raiz.orientation = LinearLayout.VERTICAL
         val gb = GradientDrawable()
-        gb.setColor(0xE6161B21.toInt())                 // oscuro medio transparente
+        gb.setColor(if (Ui.paleta.claro) (Ui.BG and 0x00FFFFFF) or 0xF2000000.toInt() else 0xE6161B21.toInt())   // medio transparente
         gb.cornerRadius = dp(28).toFloat()              // redondeado en las 4 esquinas
         gb.setStroke(dp(1), 0x33FFFFFF)                 // borde sutil
         raiz.background = gb
@@ -102,7 +103,7 @@ class VozActivity : Activity() {
         val caja = LinearLayout(this)
         caja.orientation = LinearLayout.VERTICAL
         val gc = GradientDrawable()
-        gc.setColor(0xFF222A31.toInt())
+        gc.setColor(Ui.CAMPO)
         gc.setStroke(dp(1), 0x33FFFFFF)
         gc.cornerRadius = dp(22).toFloat()
         caja.background = gc
@@ -132,9 +133,9 @@ class VozActivity : Activity() {
         mic.contentDescription = "Hablar"
         mic.setOnClickListener { tts?.stop(); escucharDespues = true; escuchar() }
         botones.addView(mic, LinearLayout.LayoutParams(dp(44), dp(44)))
-        val enviar = texto("↑", 20f, 0xFF101418.toInt(), true)
+        val enviar = texto("↑", 20f, if (Ui.paleta.claro) Ui.BLANCO else 0xFF101418.toInt(), true)
         enviar.gravity = Gravity.CENTER
-        val ge = GradientDrawable(); ge.shape = GradientDrawable.OVAL; ge.setColor(0xFFFFFFFF.toInt())
+        val ge = GradientDrawable(); ge.shape = GradientDrawable.OVAL; ge.setColor(if (Ui.paleta.claro) Ui.TXT else Ui.BLANCO)
         enviar.background = ge
         enviar.contentDescription = "Enviar"
         enviar.setOnClickListener { enviarTexto() }
@@ -197,16 +198,16 @@ class VozActivity : Activity() {
 
     private fun boton(s: String, color: Int): Button {
         val bt = Button(this)
-        bt.text = s; bt.isAllCaps = false; bt.setTextColor(Ui.TXT)
+        bt.text = s; bt.isAllCaps = false; bt.setTextColor(Ui.textoSobre(color))
         val g = GradientDrawable(); g.setColor(color); g.cornerRadius = dp(30).toFloat()
         bt.background = g
         return bt
     }
 
     private fun burbuja(s: String, mia: Boolean) {
-        val t = texto(s, 15f, Ui.TXT)
+        val t = texto(s, 15f, if (mia) Ui.BLANCO else Ui.TXT)
         val g = GradientDrawable()
-        g.setColor(if (mia) 0xFF00695C.toInt() else Ui.CARD)
+        g.setColor(if (mia) Ui.ACENTO else Ui.CARD)
         g.cornerRadius = dp(16).toFloat()
         t.background = g
         t.setPadding(dp(14), dp(10), dp(14), dp(10))
@@ -584,7 +585,7 @@ class VozActivity : Activity() {
                 (if (v.isNetworkConnectionRequired) " · internet" else "")
         }.toMutableList()
         nombres.add("Velocidad: ${String.format(java.util.Locale.US, "%.2f", velocidad())}x (tocar para cambiar)")
-        android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        android.app.AlertDialog.Builder(this, Ui.temaDialogo)
             .setTitle("Elige la voz (toca para escucharla)")
             .setItems(nombres.toTypedArray()) { _, i ->
                 if (i == voces.size) {

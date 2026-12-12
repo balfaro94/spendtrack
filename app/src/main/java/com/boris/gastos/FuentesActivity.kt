@@ -27,8 +27,7 @@ class FuentesActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(Ui.BG)
         scroll.isFillViewport = true
@@ -153,7 +152,7 @@ class FuentesActivity : Activity() {
         b.text = s
         b.isAllCaps = false
         b.textSize = 14f
-        b.setTextColor(Ui.TXT)
+        b.setTextColor(Ui.textoSobre(color))
         val g = GradientDrawable()
         g.setColor(color)
         g.cornerRadius = dp(12).toFloat()
@@ -162,7 +161,7 @@ class FuentesActivity : Activity() {
     }
 
     private fun editar(original: Fuente?, tipoInicial: String) {
-        val builder = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        val builder = AlertDialog.Builder(this, Ui.temaDialogo)
         val ctx = builder.context
         val todas = Fuentes.lista(this)
 
@@ -287,7 +286,7 @@ class FuentesActivity : Activity() {
     }
 
     private fun borrar(f: Fuente) {
-        val tema = android.R.style.Theme_DeviceDefault_Dialog_Alert
+        val tema = Ui.temaDialogo
         val otras = Fuentes.lista(this).filter { it.id != f.id }
         if (!f.esCredito && otras.none { !it.esCredito }) {
             AlertDialog.Builder(this, tema)

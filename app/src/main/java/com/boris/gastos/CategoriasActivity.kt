@@ -25,8 +25,7 @@ class CategoriasActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Ui.BG
-        window.navigationBarColor = Ui.BG
+        Ui.ventana(this)
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(Ui.BG)
         scroll.isFillViewport = true
@@ -130,7 +129,7 @@ class CategoriasActivity : Activity() {
         nueva.text = "+ Nueva categoría"
         nueva.isAllCaps = false
         nueva.textSize = 15f
-        nueva.setTextColor(Ui.TXT)
+        nueva.setTextColor(Ui.BLANCO)
         val bgB = GradientDrawable()
         bgB.setColor(Ui.ACENTO)
         bgB.cornerRadius = dp(12).toFloat()
@@ -142,7 +141,7 @@ class CategoriasActivity : Activity() {
     }
 
     private fun editar(original: Categoria?) {
-        val builder = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        val builder = AlertDialog.Builder(this, Ui.temaDialogo)
         val ctx = builder.context
         val todas = Categorias.lista(this)
 
@@ -247,7 +246,7 @@ class CategoriasActivity : Activity() {
 
     private fun borrar(c: Categoria) {
         val otras = Categorias.lista(this).filter { it.nombre != c.nombre }
-        val tema = android.R.style.Theme_DeviceDefault_Dialog_Alert
+        val tema = Ui.temaDialogo
         if (otras.isEmpty()) {
             AlertDialog.Builder(this, tema)
                 .setMessage("Necesitas al menos una categoría.")

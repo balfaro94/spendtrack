@@ -11,18 +11,76 @@ import android.view.View
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+class Paleta(
+    val bg: Int, val card: Int, val txt: Int, val sub: Int, val pista: Int, val acento: Int,
+    val campo: Int, val borde: Int, val verde: Int, val rojo: Int, val claro: Boolean
+)
+
 object Ui {
-    val BG = 0xFF101418.toInt()
-    val CARD = 0xFF1B2128.toInt()
-    val TXT = 0xFFFFFFFF.toInt()
-    val SUB = 0xFF9AA4AE.toInt()
-    val VERDE = 0xFF4CAF50.toInt()
-    val ROJO = 0xFFEF5350.toInt()
-    val ACENTO = 0xFF26A69A.toInt()
-    val PISTA = 0xFF2C343C.toInt()
+    val OSCURO = Paleta(0xFF101418.toInt(), 0xFF1B2128.toInt(), 0xFFFFFFFF.toInt(), 0xFF9AA4AE.toInt(), 0xFF2C343C.toInt(),
+        0xFF26A69A.toInt(), 0xFF222A31.toInt(), 0xFF56626D.toInt(), 0xFF4CAF50.toInt(), 0xFFEF5350.toInt(), false)
+    val CLARO = Paleta(0xFFF3F5F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF15191D.toInt(), 0xFF5F6B76.toInt(), 0xFFE2E7EB.toInt(),
+        0xFF00897B.toInt(), 0xFFF0F3F5.toInt(), 0xFFC5CDD3.toInt(), 0xFF2E7D32.toInt(), 0xFFD32F2F.toInt(), true)
+    val ROSA = Paleta(0xFFFFF4F7.toInt(), 0xFFFFFFFF.toInt(), 0xFF4A2B38.toInt(), 0xFF9C7183.toInt(), 0xFFF9DDE7.toInt(),
+        0xFFEC6A9C.toInt(), 0xFFFFF0F5.toInt(), 0xFFF2BCD0.toInt(), 0xFF66BB6A.toInt(), 0xFFE57373.toInt(), true)
+
+    var paleta: Paleta = OSCURO
+
+    val BG: Int get() = paleta.bg
+    val CARD: Int get() = paleta.card
+    val TXT: Int get() = paleta.txt
+    val SUB: Int get() = paleta.sub
+    val VERDE: Int get() = paleta.verde
+    val ROJO: Int get() = paleta.rojo
+    val ACENTO: Int get() = paleta.acento
+    val PISTA: Int get() = paleta.pista
+    val CAMPO: Int get() = paleta.campo
+    val BORDE: Int get() = paleta.borde
     val BARRA = 0xFFFF8A65.toInt()
+    const val BLANCO = 0xFFFFFFFF.toInt()
+
+    /** Estilo de los cuadros de diálogo según el tema. */
+    val temaDialogo: Int get() = if (paleta.claro) android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+        else android.R.style.Theme_DeviceDefault_Dialog_Alert
 
     fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density).toInt()
+
+    /** "oscuro", "claro", "auto" (claro de 6 a. m. a 6 p. m.) o "rosa". */
+    fun temaGuardado(c: Context) = c.getSharedPreferences("gastos", Context.MODE_PRIVATE).getString("tema", "oscuro") ?: "oscuro"
+
+    fun elegir(c: Context): Paleta = when (temaGuardado(c)) {
+        "claro" -> CLARO
+        "rosa" -> ROSA
+        "auto" -> {
+            val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            if (h in 6..17) CLARO else OSCURO
+        }
+        else -> OSCURO
+    }
+
+    fun aplicar(c: Context) { paleta = elegir(c) }
+
+    /** Aplica el tema y pinta las barras del sistema (iconos oscuros si el tema es claro). */
+    @Suppress("DEPRECATION")
+    fun ventana(a: android.app.Activity) {
+        aplicar(a)
+        a.window.statusBarColor = BG
+        a.window.navigationBarColor = BG
+        var f = a.window.decorView.systemUiVisibility
+        f = if (paleta.claro) f or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        else f and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+        a.window.decorView.systemUiVisibility = f
+    }
+
+    /** Texto legible sobre un fondo: blanco sobre colores fuertes, el del tema sobre tarjetas. */
+    fun textoSobre(fondo: Int): Int = if (fondo == CARD || fondo == PISTA || fondo == BG || fondo == CAMPO) TXT else BLANCO
+
+    /** Los widgets siempre son oscuros: dibuja con la paleta oscura. */
+    inline fun <T> enOscuro(bloque: () -> T): T {
+        val antes = paleta
+        paleta = OSCURO
+        try { return bloque() } finally { paleta = antes }
+    }
 }
 
 object Draw {

@@ -77,7 +77,7 @@ object Calculadora {
             b.textSize = 18f
             b.gravity = Gravity.CENTER
             b.setTextColor(Ui.TXT)
-            val g = GradientDrawable(); g.setColor(0xFF2C343C.toInt()); g.cornerRadius = Ui.dp(ctx, 10).toFloat()
+            val g = GradientDrawable(); g.setColor(Ui.PISTA); g.cornerRadius = Ui.dp(ctx, 10).toFloat()
             b.background = g
             b.setOnClickListener {
                 val txt = campo.text
