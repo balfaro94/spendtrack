@@ -95,7 +95,8 @@ class RecordatorioActivity : Activity() {
             val card = tarjeta()
             card.addView(texto("Enviando ${hecho + 1} de $totalCola…", 18f, Ui.TXT, true))
             val sig = Deudas.buscar(this, cola.firstOrNull() ?: 0)
-            card.addView(texto("Siguiente: ${sig?.nombre ?: ""}. Se abre su chat; tú solo toca Enviar en WhatsApp y regresa.", 13f, Ui.SUB))
+            card.addView(texto("Siguiente: ${sig?.nombre ?: ""}. Se abre su chat; tú solo toca Enviar en WhatsApp.", 13f, Ui.SUB))
+            card.addView(avisoRegresa())
             val det = boton("Detener", Ui.PISTA)
             det.setOnClickListener { enviando = false; cola.clear(); render() }
             card.addView(det, lpBoton())
@@ -168,8 +169,25 @@ class RecordatorioActivity : Activity() {
         cola = marcados.filter { it in pend }.toMutableList()
         totalCola = cola.size
         if (cola.isEmpty()) return
-        enviando = true
-        abrirSiguiente()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("📲 Después de enviar, regresa aquí")
+            .setMessage("Se va a abrir el chat de WhatsApp con el mensaje listo.\n\n1. Toca Enviar en WhatsApp.\n2. Regresa aquí con la flecha ← (Atrás) del teléfono.\n\nAsí se abre solo el siguiente chat" +
+                (if (totalCola > 1) " hasta completar los $totalCola." else "."))
+            .setPositiveButton("Entendido, empezar") { _, _ -> enviando = true; abrirSiguiente() }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    /** Recuadro grande que le recuerda al usuario regresar a la app después de enviar. */
+    private fun avisoRegresa(): TextView {
+        val t = texto("← Después de enviar, regresa aquí", 17f, 0xFF04210F.toInt(), true)
+        t.gravity = Gravity.CENTER
+        val g = GradientDrawable(); g.setColor(0xFF25D366.toInt()); g.cornerRadius = dp(12).toFloat()
+        t.background = g
+        t.setPadding(dp(12), dp(14), dp(12), dp(14))
+        val lp = LinearLayout.LayoutParams(MATCH, WRAP); lp.topMargin = dp(12)
+        t.layoutParams = lp
+        return t
     }
 
     private fun abrirSiguiente() {
@@ -180,6 +198,7 @@ class RecordatorioActivity : Activity() {
         try {
             if (num != null) {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$num?text=" + URLEncoder.encode(msg, "UTF-8"))))
+                avisoToast()
             } else {
                 // sin número: WhatsApp te deja escoger el chat
                 val i = Intent(Intent.ACTION_SEND)
@@ -189,12 +208,20 @@ class RecordatorioActivity : Activity() {
                 try { startActivity(i) } catch (e: Exception) {
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg), "Enviar a ${d.nombre}"))
                 }
+                avisoToast()
             }
         } catch (e: Exception) {
             Toast.makeText(this, "No se pudo abrir WhatsApp", Toast.LENGTH_LONG).show()
             enviando = false
             render()
         }
+    }
+
+    /** Aviso que se ve encima de WhatsApp al abrir cada chat. */
+    private fun avisoToast() {
+        val hecho = totalCola - cola.size
+        val extra = if (cola.isNotEmpty()) " ($hecho de $totalCola)" else ""
+        Toast.makeText(this, "Después de enviar, regresa aquí ←$extra", Toast.LENGTH_LONG).show()
     }
 
     // ---------- asignar número desde contactos ----------
